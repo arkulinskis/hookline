@@ -123,6 +123,9 @@ tools/                     check.py, assets.py, build_icons.py, make_icons.py, u
 
 - **New table or column:** `db_schema` in anvil.yaml (same shape as the existing tables, `client: none`), then add it
   to server tests. Deploy, then the Schema Mismatch step. Personal data -> the legal kit (below).
+- **New paid feature ($34 lifetime):** client handler starts with `if not lifetime.gate("Feature"): return`
+  (`from ... import lifetime`); the server checks `if not Lifetime.unlocked(me): return C.fail(Lifetime.LOCKED_MESSAGE)`;
+  list it in server_code/lifetime_config.py `PAID`. Gate off (no `stripe_secret_key`) = everything free, unchanged.
 - **New server function:** in a server module + tests in tools/testing/test_server.py (happy path, bad input,
   someone not allowed; public ones in `PUBLIC`).
 - **Demo content:** DemoData.py (`is_demo=True`, `DEMO_TABLES`, children first).

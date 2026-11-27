@@ -6,7 +6,7 @@ import anvil.server
 from anvil.js import window
 
 from ._anvil_designer import StudioTemplate
-from ... import hl, router, state
+from ... import hl, lifetime, router, state
 
 
 def blank():
@@ -357,6 +357,8 @@ class Studio(StudioTemplate):
         if not (self.text_box.text or "").strip():
             state.toast("Write something first.", "error")
             return
+        if self.post.get("status") != "scheduled" and not lifetime.gate("The posting queue"):
+            return
         from ...Dialogs.Schedule import Schedule
         r = alert(Schedule(post=self.post, posts=self.ws["posts"]), buttons=[], role="app-dialog")
         if not r:
@@ -366,6 +368,8 @@ class Studio(StudioTemplate):
                 state.toast("Back to drafts")
                 self.draw()
         elif r.get("when"):
+            if not lifetime.gate("The posting queue"):
+                return
             if self.save({"status": "scheduled", "scheduled_at": r["when"]}, True):
                 state.toast("Scheduled for %s. We'll remind you." % hl.fmt_datetime(self.post.get("scheduled_at")), "ok")
                 self.draw()

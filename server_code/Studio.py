@@ -12,6 +12,7 @@ from anvil.tables import app_tables
 import anvil.tables as tables
 
 from . import common as C
+from . import Lifetime
 from . import DemoData
 
 STATUSES = ("idea", "draft", "scheduled", "posted")
@@ -146,12 +147,16 @@ def save_post(post):
         r = C.row_by_id(app_tables.posts, pid)
         if r is None or r["owner"] != me:
             return C.fail("That post no longer exists.")
+        if status == "scheduled" and (r["status"] != "scheduled" or r["scheduled_at"] != when) and not Lifetime.unlocked(me):
+            return C.fail(Lifetime.LOCKED_MESSAGE)   # $34 lifetime: the posting queue (editing a queued post stays fine)
         if r["scheduled_at"] != when:
             fields["reminded"] = False
         if status != "posted":
             fields["posted_at"] = None
         r.update(**fields)
     else:
+        if status == "scheduled" and not Lifetime.unlocked(me):
+            return C.fail(Lifetime.LOCKED_MESSAGE)   # $34 lifetime: the posting queue
         if C.rate_limited("save_post", 200, 3600):
             return C.fail("That's a lot of new posts in an hour. Take a breath and try again soon.")
         r = app_tables.posts.add_row(owner=me, created=C.now(), reminded=False, is_demo=False, li_urn="", **fields)

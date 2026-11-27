@@ -9,6 +9,7 @@ from anvil.tables import app_tables
 import anvil.tables as tables
 
 from . import common as C
+from . import Lifetime
 
 DATE = re.compile(r"^\d{4}-\d{2}-\d{2}$")
 
@@ -65,6 +66,8 @@ def clean_summary(data):
 def import_analytics(data):
     """Save a summary of a LinkedIn analytics export; fill in impressions on matching posts. Returns what matched."""
     me = C.require_user()
+    if not Lifetime.unlocked(me):   # $34 lifetime: analytics imports
+        return C.fail(Lifetime.LOCKED_MESSAGE)
     if C.rate_limited("import", 20, 3600):
         return C.fail("Too many imports in an hour. Try again later.")
     s = clean_summary(data)

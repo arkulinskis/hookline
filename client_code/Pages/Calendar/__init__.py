@@ -4,7 +4,7 @@ from anvil import *
 from anvil.js import window
 
 from ._anvil_designer import CalendarTemplate
-from ... import hl, router, state
+from ... import hl, lifetime, router, state
 
 DOW = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"]
 
@@ -167,6 +167,8 @@ class Calendar(CalendarTemplate):
     def schedule(self, pid, day_key, time=None):
         p = next((x for x in self.ws["posts"] if x["id"] == pid), None)
         if not p:
+            return
+        if not lifetime.gate("The posting queue"):
             return
         at = str(window.Date(day_key + "T" + (time or "08:30") + ":00").toISOString())
         body = dict(p)

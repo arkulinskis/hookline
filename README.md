@@ -58,6 +58,19 @@ feedback" in the footer and menu), and the Privacy & Terms page (footer link, `#
 - **LinkedIn:** setup steps with the exact redirect URL, status, number connected, and the LinkedIn-Version header (YYYYMM).
 - **Feedback inbox**, **Users**, **Demo data** (a demo person with the examples; "Remove" deletes every example row).
 
+## Lifetime access ($34)
+
+One payment unlocks the paid part for good. It is **off until the App Secret `stripe_secret_key` is set**: until then
+everything is free and no prices or locks show. Setup: `APP_MAKER/money/lifetime/STRIPE_SETUP.md`.
+
+- **Free**: the writing studio with your own Claude key, posting by button, ideas, the calendar view.
+- **Lifetime**: analytics imports (Insights) and the posting queue (scheduling posts with reminders). Posts queued
+  before the gate went on stay queued and can still be edited.
+- Code: `server_code/Lifetime.py` + `client_code/lifetime.py` (shared, do not edit here), wording in
+  `server_code/lifetime_config.py`. Server checks in `Insights.import_analytics` and `Studio.save_post` (new or moved
+  schedule). Page gates in Insights (import), Studio (Schedule) and Calendar (`schedule`). Buy: Profile, "Lifetime
+  access". Admin, Overview, "Lifetime sales ($34)".
+
 ## Setting it up in Anvil (once)
 
 1. In the Anvil editor: **Create app → Clone from GitHub**, and paste `https://github.com/arkulinskis/hookline`.

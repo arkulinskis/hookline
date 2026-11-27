@@ -5,7 +5,7 @@ from anvil import *
 from anvil.js import window
 
 from ._anvil_designer import InsightsTemplate
-from ... import hl, state
+from ... import hl, lifetime, state
 
 DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
@@ -155,6 +155,8 @@ class Insights(InsightsTemplate):
         window.HLI.chart(box, json.dumps((an or {}).get("daily", [])[-90:] if an else []), json.dumps(days), width)
 
     def import_file(self, f):
+        if not lifetime.gate("Analytics"):
+            return
         state.toast("Reading %s…" % window.HLI.fileName(f))
         try:
             summary = json.loads(window.HLI.readFile(f))
@@ -173,6 +175,8 @@ class Insights(InsightsTemplate):
 
     @handle("import_button", "click")
     def import_button_click(self, **event_args):
+        if not lifetime.gate("Analytics"):
+            return
         (self.drop_data if self.data_part.visible else self.drop_empty).open()
 
     @handle("examples_button", "click")
