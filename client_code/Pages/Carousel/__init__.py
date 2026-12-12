@@ -90,8 +90,11 @@ class Carousel(CarouselTemplate):
             if r and r.get("post"):
                 self.post = dict(r["post"])
                 hl.put_post(r["post"])
-        except Exception:
-            pass
+            else:
+                state.toast("The carousel isn't saved: %s" % ((r or {}).get("error") or "please try again."), "error")
+        except Exception as e:
+            print("carousel autosave failed: %r" % (e,))
+            state.toast("The carousel isn't saved (connection problem). Change something to try again.", "error")
 
     def leave(self):
         if self._timer is not None:
