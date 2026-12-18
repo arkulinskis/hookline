@@ -6,7 +6,7 @@ from anvil.js import window
 from ._anvil_designer import RecapTemplate
 from ... import hl, state
 
-SITE = "hookline.anvil.app"
+SITE = "hookline.arvifun.com"
 
 
 def month_data(ws, year, month):

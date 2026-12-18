@@ -59,7 +59,7 @@ SEO = {
   ]
  ],
  "free": True,
- "site": "https://hookline.anvil.app",
+ "site": "https://hookline.arvifun.com",
  "updated": "2026-11-16",
  "icon": "icon-512.png",
  "colors": {
