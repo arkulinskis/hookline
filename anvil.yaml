@@ -471,10 +471,9 @@ db_schema:
     server: full
     title: Users
 metadata:
-  description: 'A free LinkedIn writing studio: hooks that survive the see-more fold, posts in your own voice, a calm calendar
-    and honest analytics. Optional AI.'
-  logo_img: asset:icon-512.png
-  title: 'Hookline: a free LinkedIn writing studio'
+  description: "A free LinkedIn writing studio: hooks that survive the see-more fold, posts in your own voice, a calm calendar and honest analytics. Optional AI."
+  logo_img: "asset:icon-512.png"
+  title: "Hookline: a free LinkedIn writing studio"
 name: Hookline
 native_deps:
   head_html: |
