@@ -5,7 +5,9 @@ from ._anvil_designer import LandingTemplate
 from ... import hl, state
 
 # The app's video on the Addanapp YouTube channel (APP_MAKER/youtube/manifest.json), shown in the Watch section.
-YT_VIDEO = "rgkcyhKM1T8"
+YT_VIDEO = "2r4Y2NZxwmw"
+# The step-by-step how-to video (APP_MAKER/youtube/watch_both.py), the second frame in the Watch section.
+YT_HOWTO = "rH7UwiO9KrU"
 SAMPLE = ("I almost didn't post this.\n\nFor two years I wrote LinkedIn posts in my head and never pressed Publish.\n\n"
           "What changed wasn't confidence. It was a system: one idea a day, a hook I'd stop for, and a fixed day to post.\n\n"
           "What's the post you keep not writing?")
@@ -29,6 +31,7 @@ class Landing(LandingTemplate):
         state.set_control_attr(self.lp_text, "aria-label", "Type or paste a post")
         state.set_control_attr(self.lp_text, "rows", 9)
         self.dom_nodes["yt_cover"].addEventListener("click", self._play)
+        self.dom_nodes["yt_cover_howto"].addEventListener("click", self._play_howto)
         self._update()
 
     def _update(self):
@@ -65,4 +68,12 @@ class Landing(LandingTemplate):
         self.dom_nodes["yt_frame"].innerHTML = (
             '<iframe src="https://www.youtube-nocookie.com/embed/' + YT_VIDEO + '?autoplay=1&rel=0&playsinline=1" '
             'title="Hookline video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen '
+            'referrerpolicy="strict-origin-when-cross-origin"></iframe>')
+
+
+    def _play_howto(self, event):
+        """Swap the how-to video's cover for YouTube's player (privacy-enhanced); nothing loads from YouTube before this click."""
+        self.dom_nodes["yt_frame_howto"].innerHTML = (
+            '<iframe src="https://www.youtube-nocookie.com/embed/' + YT_HOWTO + '?autoplay=1&rel=0&playsinline=1" '
+            'title="Hookline how-to video" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen '
             'referrerpolicy="strict-origin-when-cross-origin"></iframe>')
