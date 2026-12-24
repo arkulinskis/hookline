@@ -60,7 +60,119 @@ SEO = {
  ],
  "free": True,
  "site": "https://hookline.arvifun.com",
- "updated": "2026-12-18",
+ "guides": [
+  {
+   "path": "/linkedin-hook-examples",
+   "title": "LinkedIn hook examples: 10 first lines that earn a click",
+   "description": "Ten LinkedIn opening lines you can adapt, why each one works, what to avoid, and how to keep your hook above the see-more fold.",
+   "intro": [
+    "LinkedIn shows only the first few lines of a post before it cuts to \"see more\". Those lines are the hook, and they have one job: make the right person want the next sentence."
+   ],
+   "sections": [
+    {
+     "h2": "Ten hooks to adapt",
+     "paras": [
+      "The examples are invented. Swap in your own true details."
+     ],
+     "table": {
+      "head": [
+       "Type",
+       "Example",
+       "Why it works"
+      ],
+      "rows": [
+       [
+        "Mistake",
+        "I lost our biggest client with one email.",
+        "An honest cost makes people curious"
+       ],
+       [
+        "Number",
+        "We cut 11 meetings a week. Nobody noticed.",
+        "Specific, with a twist"
+       ],
+       [
+        "Opinion",
+        "Your job ad is too long. So was ours.",
+        "A clear view, without blaming the reader"
+       ],
+       [
+        "Before and after",
+        "In March I dreaded Mondays. In June I didn't.",
+        "A change the reader wants explained"
+       ],
+       [
+        "Question",
+        "What did your best manager never do?",
+        "Easy to answer from memory"
+       ],
+       [
+        "Overheard",
+        "\"We tried that in 2019,\" she said.",
+        "Drops you into a scene"
+       ],
+       [
+        "Lesson",
+        "It took me 200 interviews to learn this.",
+        "Promises something earned"
+       ],
+       [
+        "List",
+        "Three questions I ask before I say yes.",
+        "Short and clearly useful"
+       ],
+       [
+        "Confession",
+        "I still get nervous before every demo.",
+        "Human, and easy to agree with"
+       ],
+       [
+        "Contrast",
+        "The cheapest quote cost us the most.",
+        "A small puzzle"
+       ]
+      ]
+     }
+    },
+    {
+     "h2": "Keep it above the fold",
+     "paras": [
+      "The cut-off depends on the device and the layout, so don't count on an exact number. Put the point in the first line, keep that line under about ten words and check it on a phone."
+     ]
+    },
+    {
+     "h2": "What to avoid",
+     "paras": [
+      "A hook the post doesn't pay off. People click once, and remember.",
+      "\"I'm thrilled to announce\", and \"Let that sink in\".",
+      "One word per line for the whole post."
+     ]
+    },
+    {
+     "h2": "Check it before you post",
+     "paras": [
+      "Hookline shows a live preview that cuts where \"see more\" cuts, checks hook length, links, hashtags and AI-sounding phrases, and has a hook lab with 20 formulas. It is free, and it posts only when you press the button."
+     ]
+    }
+   ],
+   "faq": [
+    [
+     "How long should a LinkedIn hook be?",
+     "One or two short lines. If you can cut a word without losing the meaning, cut it."
+    ],
+    [
+     "Should I start with an emoji?",
+     "Only if you would in an email to that reader. The words do the work."
+    ]
+   ]
+  }
+ ],
+ "hub": [
+  "ArviFun",
+  "https://arvifun.com/",
+  "Games, creative studios and apps for doing things together with friends and family."
+ ],
+ "updated": "2026-12-23",
  "icon": "icon-512.png",
  "colors": {
   "bg": "#1e3a5f",
@@ -145,6 +257,8 @@ def llms_txt(o):
     pages = [[g["title"], g["path"]] for g in guides()] + list(s.get("pages") or [])
     if pages:  # more pages worth reading: [title, path]
         out += ["## Pages", ""] + ["- [%s](%s%s)" % (n, o, p) for n, p in pages] + [""]
+    for sec in s.get("hub_sections") or []:
+        out += ["## %s" % sec["name"], ""] + ["- [%s](%s): %s" % (n, u, d) for n, u, d in sec["apps"]] + [""]
     if s.get("same_as"):
         out += ["## %s elsewhere" % s["name"], ""] + ["- %s" % u for u in s["same_as"]] + [""]
     if s.get("keywords"):
@@ -316,9 +430,22 @@ Questions: <a href="mailto:arkvital@outlook.com">arkvital@outlook.com</a>. A sho
        "desc": e(s["description"]), "kw": e(", ".join(s.get("keywords", []))), "o": e(o), "icon": e(s.get("icon", "og-image.png")),
        "ld": _ld(o), "style": _style(), "title": e(s["title"]), "paras": paras, "who": who,
        "dis": ("<p>%s</p>" % e(s["disambiguation"])) if s.get("disambiguation") else "",
-       "guide_block": _guide_list(o) + "\n" if guides() else "",
+       "guide_block": (_guide_list(o) + "\n" if guides() else "") + _apps_list() + _hub_link(),
        "feat_block": ("<h2>What you can do</h2><ul>%s</ul>" % feats) if feats else "",
        "faq_block": ("<h2>Questions</h2>%s" % faq) if faq else ""}
+
+
+def _apps_list():
+    """Hub sites only (from portfolio.json): plain links to every app of the hub, so crawlers find them without JavaScript."""
+    e = html.escape
+    return "".join("<h2>%s</h2><ul>%s</ul>\n" % (e(sec["name"]), "".join(
+        '<li><a href="%s">%s</a>: %s</li>' % (e(u), e(n), e(d)) for n, u, d in sec["apps"])) for sec in SEO.get("hub_sections") or [])
+
+
+def _hub_link():
+    """Apps that belong to a hub (portfolio.json): one plain link back to it."""
+    h, e = SEO.get("hub"), html.escape
+    return '<p>%s is part of <a href="%s">%s</a>: %s</p>\n' % (e(SEO["name"]), e(h[1]), e(h[0]), e(h[2])) if h else ""
 
 
 def _guide_list(o, skip=None):
