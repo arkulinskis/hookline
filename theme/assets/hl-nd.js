@@ -148,7 +148,7 @@
       return {
         frame: function (t, dt) {
           if (rise < 1) { rise = Math.min(1, rise + dt / 1.1); settle(); }
-          turn = Math.sin(t * 0.16) * 0.075; world.rotation.y = base + turn;
+          turn = Math.sin(t * 0.16) * 0.05; world.rotation.y = base + turn;
           if (pin.visible) pin.rotation.y = t * 1.2;
           flags.children.forEach(function (g) { g.userData.f.rotation.y = Math.sin(t * 1.5 + g.userData.s) * 0.16; });
         },
@@ -158,8 +158,8 @@
           if (best && onPick) onPick(best.p.i);
         },
         resize: function (w, hh) {
-          var a = w / hh, cam = ctx.camera, dist = Math.max((W / 2 + 0.75) / (a * 0.268) + D * 0.42 + 2.2, 6.4 / 0.268 * 0.62);
-          cam.position.set(0, dist * 0.5, dist * 0.87); cam.lookAt(0, 0.15, 0.2); cam.updateProjectionMatrix();
+          var a = w / hh, cam = ctx.camera, dist = Math.max((W / 2 + 0.75) / (a * 0.268) + D * 0.42 + 2.7, 6.4 / 0.268 * 0.62);
+          cam.position.set(0, dist * 0.5, dist * 0.87); cam.lookAt(0, -0.15, 0.2); cam.updateProjectionMatrix();
         },
         dispose: function () { texs.forEach(function (t) { t.dispose(); }); }
       };
