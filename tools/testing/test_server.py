@@ -334,6 +334,11 @@ bad(call("review_open", "guess"))
 it = rv["items"][0]
 bad(call("review_answer", "wrong", it["id"], "approved", "", it["v"]))
 bad(call("review_answer", tok["token"], it["id"], "changes", "", it["v"]))
+anvil.email.OUTBOX[:] = []
+ok(call("review_answer", tok["token"], it["id"], "approved", "", it["v"]))
+assert len(anvil.email.OUTBOX) == 1 and "approved" in anvil.email.OUTBOX[0]["subject"], anvil.email.OUTBOX   # every post answered: one mail
+ok(call("review_answer", tok["token"], it["id"], "changes", "Second thoughts", it["v"]))
+assert len(anvil.email.OUTBOX) == 1   # same text, changed mind: no second mail
 ok(call("review_answer", tok["token"], it["id"], "approved", "", it["v"]))
 as_user(bob)
 st = call("get_workspace", acme["id"])["reviews"][cp["id"]]
@@ -365,6 +370,8 @@ src = call("get_workspace", acme["id"])["posts"][0]
 assert ok(call("save_post", {"text": "A fresh take", "source_id": src["id"]}, acme["id"]))["post"]["source_id"] == src["id"]
 assert ok(call("save_post", {"text": "A fresh take", "source_id": src["id"]}))["post"]["source_id"] == "", "no links across workspaces"
 assert ok(call("list_clients"))["clients"][0]["counts"]["posted"] == 25
+row = ok(call("list_clients"))["clients"][0]
+assert row["last"] and "next" in row   # the overview knows the last post and the next one
 ok(call("delete_client", acme["id"]))
 assert not [p for p in T.posts.search(owner=bob) if p["client"] is not None]
 

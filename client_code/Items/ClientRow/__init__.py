@@ -1,11 +1,11 @@
 from anvil import *
 
 from ._anvil_designer import ClientRowTemplate
-from ... import state
+from ... import hl, state
 
 
 class ClientRow(ClientRowTemplate):
-    """A workspace on #clients. item = {client (None = your own), name, sub, color, on, counts, reviews, host}."""
+    """A workspace on #clients. item = {client (None = your own), name, sub, color, on, counts, reviews, next, last, host}."""
 
     def __init__(self, **properties):
         super().__init__(**properties)
@@ -22,6 +22,13 @@ class ClientRow(ClientRowTemplate):
         if r.get("waiting"):
             bits.append("%d waiting for an answer" % r["waiting"])
         d["counts"].textContent = " · ".join(bits)
+        if it["next"]:
+            late = hl.time_ms(it["next"]) < hl.now_ms()
+            d["next"].textContent = ("Due since " if late else "Next one ") + hl.fmt_datetime(it["next"])
+            d["next"].classList.toggle("todo", late)
+        else:
+            d["next"].textContent = "Nothing scheduled" + (", last post %s" % hl.ago(it["last"]) if it["last"] else "")
+            d["next"].classList.add("todo")
         self.open_button.text = "Open now" if it["on"] else "Open"
         own = it["client"] is None
         self.edit_button.visible = self.del_button.visible = not own

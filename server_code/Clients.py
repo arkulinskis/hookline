@@ -37,20 +37,30 @@ def list_clients():
     """The Clients page: every workspace with what is waiting in it."""
     me = C.require_user()
     counts: dict = {}
+    nxt: dict = {}
+    last: dict = {}
     for p in app_tables.posts.search(owner=me):
         k = p["client"].get_id() if p["client"] is not None else ""
         c = counts.setdefault(k, {"draft": 0, "scheduled": 0, "posted": 0})
         if p["status"] in c:
             c[p["status"]] += 1
+        if p["status"] == "scheduled" and p["scheduled_at"] is not None:
+            nxt[k] = min(nxt.get(k, p["scheduled_at"]), p["scheduled_at"])
+        elif p["status"] == "posted" and p["posted_at"] is not None:
+            last[k] = max(last.get(k, p["posted_at"]), p["posted_at"])
     waiting: dict = {}
     for v in app_tables.reviews.search(owner=me, closed=False):
+        if v["post"] is None or v["post"]["status"] == "posted":
+            continue
         k = v["client"].get_id() if v["client"] is not None else ""
         w = waiting.setdefault(k, {"waiting": 0, "changes": 0, "approved": 0})
         if v["state"] in w:
             w[v["state"]] += 1
     none = {"draft": 0, "scheduled": 0, "posted": 0}
-    rows = [dict(c, counts=counts.get(c["id"], none), reviews=waiting.get(c["id"], {})) for c in listing(me)]
-    return C.ok(clients=rows, own={"counts": counts.get("", none), "reviews": waiting.get("", {})}, unlocked=Lifetime.unlocked(me))
+    rows = [dict(c, counts=counts.get(c["id"], none), reviews=waiting.get(c["id"], {}),
+                 next=C.iso(nxt.get(c["id"])), last=C.iso(last.get(c["id"]))) for c in listing(me)]
+    return C.ok(clients=rows, own={"counts": counts.get("", none), "reviews": waiting.get("", {}), "next": C.iso(nxt.get("")), "last": C.iso(last.get(""))},
+                unlocked=Lifetime.unlocked(me))
 
 
 @anvil.server.callable(require_user=True)

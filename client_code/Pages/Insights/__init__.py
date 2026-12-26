@@ -132,6 +132,12 @@ class Insights(InsightsTemplate):
         wins = hl.winners(ws)[:4]
         self.win_part.visible = bool(wins)
         self.win_panel.items = wins
+        again = hl.rewrites(ws)
+        self.again_part.visible = bool(again)
+        self.again_panel.items = again[:6]
+        better = len([r for r in again if r["now"] > r["old"]])
+        d["again_sub"].textContent = "%d of %s got more views than the original. The originals were picked because they did well, so expect most rewrites to land lower." % (
+            better, state.plural(len(again), "rewrite"))
         ids = {p["id"] for p in (ws.get("profile") or {}).get("pillars") or []}
         self.topics_button.visible = bool(ids) and any(p.get("pillar") not in ids for p in posted)
         self.luck_label.visible = False

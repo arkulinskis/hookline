@@ -41,6 +41,10 @@
             <anvil-component type="RepeatingPanel" name="find_panel" prop:item_template="Hookline.Items.Finding" prop:role='["in-find"]'></anvil-component>
           </section>
         </div>
+        <section class="in-sec" anvil:name="again_part">
+          <h2>Second time around</h2><p class="sub" anvil:dom-node="again_sub"></p>
+          <anvil-component type="RepeatingPanel" name="again_panel" prop:item_template="Hookline.Items.RewriteRow" prop:role='["contents"]'></anvil-component>
+        </section>
         <section class="in-sec luck">
           <div class="ui-row between"><div><h2>Pattern or luck?</h2><p class="sub">Compares your habits (questions, short openings, days, topics) and shuffles your real numbers 2,000 times to see how often chance alone does the same.</p></div>
           <anvil-component type="Button" name="luck_button" prop:text="Run the luck check" prop:role='["btn", "ic-dice"]'></anvil-component></div>

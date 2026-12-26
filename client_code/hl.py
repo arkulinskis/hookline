@@ -325,6 +325,18 @@ def winners(ws_):
     return sorted(out, key=lambda w: -w["times"])
 
 
+def rewrites(ws_):
+    """Posts written from an old one, both with numbers: [{post, source, now, old}] newest first."""
+    by_id = {p["id"]: p for p in ws_.get("posts") or []}
+    out = []
+    for p in measured(ws_):
+        src = by_id.get(p.get("source_id"))
+        old = ((src or {}).get("metrics") or {}).get("impressions")
+        if src and old:
+            out.append({"post": p, "source": src, "now": p["metrics"]["impressions"], "old": old})
+    return sorted(out, key=lambda r: -time_ms(r["post"]["posted_at"]))
+
+
 def write_again(post):
     """Open an empty draft with the old post beside it (Studio's "The original" panel)."""
     from . import router

@@ -112,5 +112,33 @@ def review_answer(token, item_id, state, note="", v=""):
     now = mark(row["post"])
     if v != now:
         return C.ok(changed=True, item=_item(row))
+    fresh = not row["answered"] or row["seen"] != now   # changing your mind about the same text sends no second mail
     row.update(state=state, note=note, seen=now, answered=C.now())
+    if fresh:
+        _tell_writer(row)
     return C.ok(changed=False, item=_item(row))
+
+
+def _tell_writer(row):
+    """One mail when nothing on the link is waiting any more. Follows the workspace's reminder switch."""
+    import anvil.email
+    open_rows = [v for v in app_tables.reviews.search(token=row["token"], closed=False)
+                 if v["post"] is not None and v["post"]["status"] != "posted"]
+    if any(not v["answered"] or v["seen"] != mark(v["post"]) for v in open_rows):
+        return
+    owner, client = row["owner"], row["client"]
+    prefs = client if client is not None else app_tables.profiles.get(user=owner)
+    if prefs is not None and prefs["reminders"] is False:
+        return
+    changes = [v for v in open_rows if v["state"] == "changes"]
+    who = client["name"] if client is not None else "Your reader"
+    lines = ["%s answered every post on your approval link: %d approved, %d to change." % (who, len(open_rows) - len(changes), len(changes)), ""]
+    for v in changes:
+        first = (v["post"]["text"] or "").strip().split("\n")[0][:100]
+        lines += ["\"%s\"" % first, "To change: " + v["note"][:400], ""]
+    lines.append("Open Hookline, Posts, to see the answers. Turn these mails off in Voice & settings, Pillars & rhythm.")
+    try:
+        anvil.email.send(to=owner["email"], subject="%s answered: %s" % (who, "%d to change" % len(changes) if changes else "all approved"),
+                         text="\n".join(lines))
+    except Exception as e:   # the answer is saved and shows in the app; only the mail is missing
+        print("approval mail failed: %r" % e)

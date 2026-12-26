@@ -21,9 +21,10 @@ class Clients(ClientsTemplate):
         me = state.me() or {}
         cur = hl.client_id()
         rows = [{"client": None, "name": me.get("name") or "You", "sub": "Your own posts", "color": "", "on": not cur, "host": self,
-                 "counts": r["own"]["counts"], "reviews": r["own"]["reviews"]}]
+                 "counts": r["own"]["counts"], "reviews": r["own"]["reviews"],
+                 "next": r["own"]["next"], "last": r["own"]["last"]}]
         rows += [{"client": c, "name": c["name"], "sub": c["headline"], "color": c["color"], "on": c["id"] == cur, "host": self,
-                  "counts": c["counts"], "reviews": c["reviews"]} for c in r["clients"]]
+                  "counts": c["counts"], "reviews": c["reviews"], "next": c["next"], "last": c["last"]} for c in r["clients"]]
         self.rows_panel.items = rows
         locked = not r["unlocked"]
         self.lock_note.visible = locked

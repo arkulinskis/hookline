@@ -45,9 +45,10 @@ class Calendar(CalendarTemplate):
             dk, hk = (int(d.getDay()) + 6) % 7, int(d.getHours())
             days.setdefault(dk, []).append(p["metrics"]["impressions"])
             hours.setdefault(hk, []).append(p["metrics"]["impressions"])
-        avg = lambda a: sum(a) / float(len(a))  # noqa: E731
-        ds = sorted([(DOW[k], avg(v), len(v)) for k, v in days.items() if len(v) >= 2], key=lambda r: -r[1])
-        hs = sorted([("%d:00" % k, avg(v), len(v)) for k, v in hours.items() if len(v) >= 2], key=lambda r: -r[1])
+        ds = sorted([(DOW[k], hl.median(v), len(v)) for k, v in days.items() if len(v) >= 3], key=lambda r: -r[1])
+        hs = sorted([("%d:00" % k, hl.median(v), len(v)) for k, v in hours.items() if len(v) >= 3], key=lambda r: -r[1])
+        if not ds and not hs:
+            return None
         return {"days": ds[:3], "hours": hs[:3], "n": len(posted)}
 
     def draw(self):
@@ -108,9 +109,9 @@ class Calendar(CalendarTemplate):
         self.times_part.visible = bool(bt)
         self.no_times.visible = not bt
         if bt:
-            self.times_panel.items = ([{"label": d[0], "value": hl.fmt_num(d[1]) + " avg views"} for d in bt["days"]] +
-                                      [{"label": h[0], "value": hl.fmt_num(h[1]) + " avg views"} for h in bt["hours"]])
-            self.times_note.text = "From your %d posts with results. Patterns firm up after a few months." % bt["n"]
+            self.times_panel.items = ([{"label": d[0], "value": "%s views · %d posts" % (hl.fmt_num(d[1]), d[2])} for d in bt["days"]] +
+                                      [{"label": h[0], "value": "%s views · %d posts" % (hl.fmt_num(h[1]), h[2])} for h in bt["hours"]])
+            self.times_note.text = "The middle post of each day and hour with 3 or more posts, from your %d with results. Small groups swing a lot." % bt["n"]
 
     def _draw_rhythm(self):
         """Weeks in a row on target (one rest week in four is free), the last 8 weeks as dots, and the recap button."""

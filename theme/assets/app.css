@@ -1157,6 +1157,11 @@ anvil-dropzone { display: contents; }
 .cl-wrap > :last-child .ui-card { background: none; border: 0; border-top: 1px solid var(--c-line); border-radius: 0; box-shadow: none; padding: 20px 0; }
 .land-bar { padding-bottom: 6px; } .land-host + .hl-due, .hl-due { margin-top: 16px; }
 html.ui-dark .land-key i, html.ui-dark .land-meta i { filter: brightness(1.25); }
+.rw-row { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px clamp(24px, 5vw, 56px); padding: 16px 0; border-top: 1px solid var(--c-line); }
+.rw-one { display: grid; gap: 4px; align-content: start; } .rw-one a { color: var(--c-ink); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; } .rw-one a:hover { text-decoration: underline; }
+.rw-bar { height: 10px; border-radius: 10px; background: var(--c-surface-2); overflow: hidden; } .rw-bar i { display: block; height: 100%; background: var(--c-gold); } .rw-one.old .rw-bar i { background: var(--c-brand); }
+@media (max-width: 640px) { .rw-row { grid-template-columns: minmax(0, 1fr); } }
+.cw-next.todo { color: var(--c-warn) !important; font-weight: 600; }
 /* voice, profile: sections instead of boxes */
 .vc-sec .ui-card, .pf-grid .ui-card, .pf-more { background: none; border: 0; border-radius: 0; box-shadow: none; padding: 26px 0; }
 .vc-sec .ui-stack > .ui-card + .ui-card { border-top: 1px solid var(--c-line); margin-top: 0; }
