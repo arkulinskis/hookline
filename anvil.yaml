@@ -16,6 +16,68 @@ db_schema:
     indexes: []
     server: full
     title: App settings
+  clients:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: name
+      type: string
+    - admin_ui:
+        order: 2
+        width: 200
+      name: headline
+      type: string
+    - admin_ui:
+        order: 3
+        width: 200
+      name: color
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: voice
+      type: simpleObject
+    - admin_ui:
+        order: 5
+        width: 200
+      name: pillars
+      type: simpleObject
+    - admin_ui:
+        order: 6
+        width: 200
+      name: cadence
+      type: number
+    - admin_ui:
+        order: 7
+        width: 200
+      name: reminders
+      type: bool
+    - admin_ui:
+        order: 8
+        width: 200
+      name: timezone
+      type: string
+    - admin_ui:
+        order: 9
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 10
+        width: 200
+      name: updated
+      type: datetime
+    indexes: []
+    server: full
+    title: Client workspaces
   error_log:
     client: none
     columns:
@@ -154,6 +216,12 @@ db_schema:
         width: 200
       name: is_demo
       type: bool
+    - admin_ui:
+        order: 7
+        width: 200
+      name: client
+      target: clients
+      type: link_single
     indexes: []
     server: full
     title: Ideas
@@ -186,6 +254,12 @@ db_schema:
         width: 200
       name: is_demo
       type: bool
+    - admin_ui:
+        order: 5
+        width: 200
+      name: client
+      target: clients
+      type: link_single
     indexes: []
     server: full
     title: Analytics imports
@@ -241,6 +315,63 @@ db_schema:
     indexes: []
     server: full
     title: LinkedIn links
+  lifetime_purchases:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: user
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 220
+      name: email
+      type: string
+    - admin_ui:
+        order: 2
+        width: 110
+      name: status
+      type: string
+    - admin_ui:
+        order: 3
+        width: 90
+      name: amount
+      type: number
+    - admin_ui:
+        order: 4
+        width: 70
+      name: currency
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: session
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: payment_intent
+      type: string
+    - admin_ui:
+        order: 7
+        width: 180
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 8
+        width: 180
+      name: updated
+      type: datetime
+    - admin_ui:
+        order: 9
+        width: 220
+      name: note
+      type: string
+    indexes: []
+    server: full
+    title: Lifetime purchases
   posts:
     client: none
     columns:
@@ -330,6 +461,17 @@ db_schema:
         width: 200
       name: is_demo
       type: bool
+    - admin_ui:
+        order: 17
+        width: 200
+      name: client
+      target: clients
+      type: link_single
+    - admin_ui:
+        order: 18
+        width: 200
+      name: source_id
+      type: string
     indexes: []
     server: full
     title: Posts
@@ -380,6 +522,70 @@ db_schema:
     indexes: []
     server: full
     title: Profiles
+  reviews:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: token
+      type: string
+    - admin_ui:
+        order: 1
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: client
+      target: clients
+      type: link_single
+    - admin_ui:
+        order: 3
+        width: 200
+      name: post
+      target: posts
+      type: link_single
+    - admin_ui:
+        order: 4
+        width: 200
+      name: order
+      type: number
+    - admin_ui:
+        order: 5
+        width: 200
+      name: state
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: note
+      type: string
+    - admin_ui:
+        order: 7
+        width: 200
+      name: seen
+      type: string
+    - admin_ui:
+        order: 8
+        width: 200
+      name: closed
+      type: bool
+    - admin_ui:
+        order: 9
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 10
+        width: 200
+      name: answered
+      type: datetime
+    indexes: []
+    server: full
+    title: Approval links
   users:
     client: none
     columns:
@@ -471,12 +677,15 @@ db_schema:
     server: full
     title: Users
 metadata:
-  description: "A free LinkedIn writing studio: hooks that survive the see-more fold, posts in your own voice, a calm calendar and honest analytics. Optional AI."
-  logo_img: "asset:icon-512.png"
-  title: "Hookline: a free LinkedIn writing studio"
+  description: 'A free LinkedIn writing studio: hooks that survive the see-more fold, posts in your own voice, a calm calendar
+    and honest analytics. Optional AI.'
+  logo_img: asset:icon-512.png
+  title: 'Hookline: a free LinkedIn writing studio'
 name: Hookline
 native_deps:
   head_html: |
+    <link rel="stylesheet" href="_/theme/nd.css?v=5bbedab50d">
+    <script defer src="_/theme/nd-stage.js?v=001b9dac4b"></script>
     <script src="_/theme/legal-kit.js?v=03f149a30a"></script>
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/hookline.json and run seo.py, not here) -->
     <link rel="canonical" href="https://hookline.arvifun.com/">

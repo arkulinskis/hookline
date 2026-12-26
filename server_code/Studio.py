@@ -12,6 +12,7 @@ from anvil.tables import app_tables
 import anvil.tables as tables
 
 from . import common as C
+from . import Clients
 from . import DemoData
 
 STATUSES = ("idea", "draft", "scheduled", "posted")
@@ -55,7 +56,8 @@ def post_dict(r):
             "format": r["format"] or "text", "status": r["status"] or "draft", "scheduled_at": C.iso(r["scheduled_at"]),
             "posted_at": C.iso(r["posted_at"]), "url": r["url"] or "", "posted_via_api": bool(r["li_urn"]),
             "metrics": r["metrics"] or {}, "carousel": r["carousel"] or None, "notes": r["notes"] or "",
-            "created": C.iso(r["created"]), "updated": C.iso(r["updated"]), "example": bool(r["is_demo"])}
+            "created": C.iso(r["created"]), "updated": C.iso(r["updated"]), "example": bool(r["is_demo"]),
+            "source_id": r["source_id"] or ""}
 
 
 def idea_dict(r):
@@ -85,17 +87,27 @@ def starter_kit(user, p):
 
 
 @anvil.server.callable(require_user=True)
-def get_workspace():
-    """Everything the studio pages need, in one call."""
+def get_workspace(client_id=None):
+    """Everything the studio pages need, in one call. client_id = one of your client workspaces, empty = your own."""
     me = C.require_user()
-    p = profile_for(me)
-    starter_kit(me, p)
-    posts = app_tables.posts.search(tables.order_by("updated", ascending=False), owner=me)
-    ideas = app_tables.ideas.search(tables.order_by("created", ascending=False), owner=me)
-    from . import LinkedIn, Insights
-    return {"profile": _profile(p), "posts": [post_dict(r) for r in posts], "ideas": [idea_dict(r) for r in ideas],
-            "linkedin": LinkedIn.status_for(me), "analytics": Insights.latest_for(me),
-            "has_examples": len(app_tables.posts.search(owner=me, is_demo=True)) > 0}
+    client = Clients.scope(me, client_id)
+    if client is False:
+        return C.fail(Clients.GONE)
+    if client is None:
+        p = profile_for(me)
+        starter_kit(me, p)
+    else:
+        p = client
+    posts = app_tables.posts.search(tables.order_by("updated", ascending=False), owner=me, client=client)
+    ideas = app_tables.ideas.search(tables.order_by("created", ascending=False), owner=me, client=client)
+    from . import LinkedIn, Insights, Reviews
+    posts = [post_dict(r) for r in posts]
+    return {"profile": _profile(p), "posts": posts, "ideas": [idea_dict(r) for r in ideas],
+            # a client's posts go out from the client's own account, never from yours
+            "linkedin": LinkedIn.status_for(me) if client is None else {"configured": False, "connected": False},
+            "analytics": Insights.latest_for(me, client), "has_examples": any(x["example"] for x in posts),
+            "client": Clients.client_dict(client) if client is not None else None, "clients": Clients.listing(me),
+            "reviews": Reviews.states(me, client)}
 
 
 def _clean_metrics(m):
@@ -122,8 +134,9 @@ def _clean_carousel(c):
 
 
 @anvil.server.callable(require_user=True)
-def save_post(post):
-    """Create (no id) or update one of your posts. Returns the saved post."""
+def save_post(post, client_id=None):
+    """Create (no id) or update one of your posts. Returns the saved post. client_id only matters for a new post:
+    an existing one stays in the workspace it was written in."""
     me = C.require_user()
     if not isinstance(post, dict):
         return C.fail("Nothing to save.")
@@ -154,7 +167,12 @@ def save_post(post):
     else:
         if C.rate_limited("save_post", 200, 3600):
             return C.fail("That's a lot of new posts in an hour. Take a breath and try again soon.")
-        r = app_tables.posts.add_row(owner=me, created=C.now(), reminded=False, is_demo=False, li_urn="", **fields)
+        client = Clients.scope(me, client_id)
+        if client is False:
+            return C.fail(Clients.GONE)
+        src = C.row_by_id(app_tables.posts, post.get("source_id"))
+        fields["source_id"] = src.get_id() if src is not None and src["owner"] == me and src["client"] == client else ""
+        r = app_tables.posts.add_row(owner=me, client=client, created=C.now(), reminded=False, is_demo=False, li_urn="", **fields)
     return C.ok(post=post_dict(r))
 
 
@@ -171,6 +189,8 @@ def delete_post(post_id):
         return C.ok()
     if r["owner"] != me:
         return C.fail("You can only delete your own posts.")
+    for v in app_tables.reviews.search(post=r):
+        v.delete()
     r.delete()
     return C.ok()
 
@@ -199,8 +219,11 @@ def save_metrics(post_id, metrics, url=None):
 
 # ------------------------------------------------------------------------------------------- ideas
 @anvil.server.callable(require_user=True)
-def save_idea(text, kind="", pillar="", idea_id=None):
+def save_idea(text, kind="", pillar="", idea_id=None, client_id=None):
     me = C.require_user()
+    client = Clients.scope(me, client_id)
+    if client is False:
+        return C.fail(Clients.GONE)
     text = C.text(text, 600, multiline=True)
     if len(text) < 3:
         return C.fail("Write a few words.")
@@ -212,19 +235,22 @@ def save_idea(text, kind="", pillar="", idea_id=None):
     else:
         if C.rate_limited("save_idea", 200, 3600):
             return C.fail("That's a lot of ideas in an hour. Try again soon.")
-        r = app_tables.ideas.add_row(owner=me, text=text, kind=C.text(kind, 20), pillar=C.text(pillar, 40), used=False,
+        r = app_tables.ideas.add_row(owner=me, client=client, text=text, kind=C.text(kind, 20), pillar=C.text(pillar, 40), used=False,
                                      created=C.now(), is_demo=False)
     return C.ok(idea=idea_dict(r))
 
 
 @anvil.server.callable(require_user=True)
-def save_ideas(items):
+def save_ideas(items, client_id=None):
     """Several at once (from the AI idea generator or the guided prompts)."""
     me = C.require_user()
+    client = Clients.scope(me, client_id)
+    if client is False:
+        return C.fail(Clients.GONE)
     out = []
     for it in (items if isinstance(items, list) else [])[:20]:
         if isinstance(it, dict) and len(C.text(it.get("text"), 600)) >= 3:
-            out.append(idea_dict(app_tables.ideas.add_row(owner=me, text=C.text(it.get("text"), 600, multiline=True),
+            out.append(idea_dict(app_tables.ideas.add_row(owner=me, client=client, text=C.text(it.get("text"), 600, multiline=True),
                                                           kind=C.text(it.get("kind"), 20), pillar=C.text(it.get("pillar"), 40),
                                                           used=False, created=C.now(), is_demo=False)))
     return C.ok(ideas=out)
@@ -253,9 +279,12 @@ def delete_idea(idea_id):
 
 # ------------------------------------------------------------------------------------------- voice, pillars, cadence
 @anvil.server.callable(require_user=True)
-def save_profile(voice=None, pillars=None, cadence=None, reminders=None, timezone=None):
+def save_profile(voice=None, pillars=None, cadence=None, reminders=None, timezone=None, client_id=None):
     me = C.require_user()
-    p = profile_for(me)
+    client = Clients.scope(me, client_id)
+    if client is False:
+        return C.fail(Clients.GONE)
+    p = client if client is not None else profile_for(me)
     if isinstance(voice, dict):
         samples = [C.text(s, 3000, multiline=True) for s in (voice.get("samples") or []) if isinstance(s, str) and s.strip()][:30]
         card = voice.get("card") if isinstance(voice.get("card"), dict) else {}
@@ -300,21 +329,29 @@ def save_profile(voice=None, pillars=None, cadence=None, reminders=None, timezon
 
 # ------------------------------------------------------------------------------------------- examples
 @anvil.server.callable(require_user=True)
-def add_examples():
+def add_examples(client_id=None):
     """Fill your workspace with example past posts and analytics (flagged, removable) to explore Insights."""
     me = C.require_user()
-    if len(app_tables.posts.search(owner=me, is_demo=True)):  # a SearchIterator is always truthy: count it
+    client = Clients.scope(me, client_id)
+    if client is False:
+        return C.fail(Clients.GONE)
+    if len(app_tables.posts.search(owner=me, client=client, is_demo=True)):  # a SearchIterator is always truthy: count it
         return C.ok(added=0)
-    n = DemoData.examples_for(me)
-    return C.ok(added=n)
+    return C.ok(added=DemoData.examples_for(me, client=client))
 
 
 @anvil.server.callable(require_user=True)
-def remove_examples():
+def remove_examples(client_id=None):
     me = C.require_user()
+    client = Clients.scope(me, client_id)
+    if client is False:
+        return C.fail(Clients.GONE)
     n = 0
     for t in (app_tables.posts, app_tables.ideas, app_tables.imports):
-        for r in t.search(owner=me, is_demo=True):
+        for r in t.search(owner=me, client=client, is_demo=True):
+            if t is app_tables.posts:
+                for v in app_tables.reviews.search(post=r):
+                    v.delete()
             r.delete()
             n += 1
     return C.ok(removed=n)
@@ -337,7 +374,8 @@ def send_reminders():
             continue
         first = (r["text"] or "").strip().split("\n")[0][:120]
         try:
-            anvil.email.send(to=r["owner"]["email"], subject="Time to post: " + (first[:60] or "your LinkedIn post"),
+            who = " for " + r["client"]["name"] if r["client"] is not None else ""
+            anvil.email.send(to=r["owner"]["email"], subject="Time to post" + who + ": " + (first[:60] or "your LinkedIn post"),
                              text="Your post is ready to go:\n\n\"%s\"\n\nOpen Hookline, check it one last time, then post it "
                                   "(one click if LinkedIn is connected, or copy and paste).\n\nYou get this because you scheduled it. "
                                   "Turn reminders off in Hookline -> Voice & settings." % first)

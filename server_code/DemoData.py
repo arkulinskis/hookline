@@ -57,12 +57,12 @@ def ensure_loaded():
         load()
 
 
-def examples_for(user, seed=11):
-    """24 posted examples over the last 12 weeks, 2 scheduled ones, ideas and an analytics export. Returns the post count."""
+def examples_for(user, seed=11, client=None):
+    """24 posted examples over the last five months, 2 scheduled ones, ideas and an analytics export. Returns the post count."""
     rnd = random.Random(seed)
     now = C.now()
     rows, top = [], []
-    days = sorted(rnd.sample(range(3, 86), len(EXAMPLES)), reverse=True)
+    days = sorted(rnd.sample(range(3, 150), len(EXAMPLES)), reverse=True)
     for i, (pillar, fmt, text, comment, base) in enumerate(EXAMPLES):
         when = (now - dt.timedelta(days=days[i])).replace(hour=rnd.choice([8, 8, 9, 12, 17]), minute=rnd.choice([0, 15, 30]),
                                                           second=0, microsecond=0)
@@ -72,7 +72,7 @@ def examples_for(user, seed=11):
         comments = int(imp * rate * 0.17)
         reposts = int(imp * rate * 0.05)
         url = "https://www.linkedin.com/feed/update/urn:li:activity:" + str(7200000000000000000 + i * 1311111 + seed)
-        rows.append(dict(owner=user, text=text, first_comment=comment, pillar=pillar, format=fmt, status="posted", scheduled_at=None,
+        rows.append(dict(owner=user, client=client, source_id="", text=text, first_comment=comment, pillar=pillar, format=fmt, status="posted", scheduled_at=None,
                          posted_at=when, url=url, li_urn="", metrics={"impressions": imp, "reactions": reactions, "comments": comments,
                                                                       "reposts": reposts, "engagements": reactions + comments + reposts},
                          carousel=None, notes="Example post (fictional).", reminded=True, created=when, updated=when, is_demo=True))
@@ -82,12 +82,12 @@ def examples_for(user, seed=11):
                 ("A confession: I still get nervous before every client presentation.\n\nHere's the ritual that helps.", 5, "story")]
     for txt, d, pillar in upcoming:
         when = (now + dt.timedelta(days=d)).replace(hour=8, minute=30, second=0, microsecond=0)
-        rows.append(dict(owner=user, text=txt, first_comment="", pillar=pillar, format="text", status="scheduled", scheduled_at=when,
+        rows.append(dict(owner=user, client=client, source_id="", text=txt, first_comment="", pillar=pillar, format="text", status="scheduled", scheduled_at=when,
                          posted_at=None, url="", li_urn="", metrics={}, carousel=None, notes="Example post (fictional).",
                          reminded=False, created=now, updated=now, is_demo=True))
     app_tables.posts.add_rows(rows)
     for kind, pillar, text in DEMO_IDEAS:
-        app_tables.ideas.add_row(owner=user, text=text, kind=kind, pillar=pillar, used=False, created=now, is_demo=True)
+        app_tables.ideas.add_row(owner=user, client=client, text=text, kind=kind, pillar=pillar, used=False, created=now, is_demo=True)
     daily, followers = [], []
     for d in range(90, 0, -1):
         day = (now - dt.timedelta(days=d)).date()
@@ -107,7 +107,7 @@ def examples_for(user, seed=11):
                              {"category": "Locations", "value": "Greater Montreal", "pct": 22.3},
                              {"category": "Locations", "value": "Toronto", "pct": 11.8},
                              {"category": "Industries", "value": "Software Development", "pct": 31.5}]}
-    app_tables.imports.add_row(owner=user, kind="linkedin_export", data=data, created=now - dt.timedelta(days=1), is_demo=True)
+    app_tables.imports.add_row(owner=user, client=client, kind="linkedin_export", data=data, created=now - dt.timedelta(days=1), is_demo=True)
     return len(rows)
 
 

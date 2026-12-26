@@ -299,6 +299,75 @@ ok(call("remove_examples"))
 wsr = call("get_workspace")
 assert not wsr["has_examples"] and len(wsr["posts"]) == n_before and wsr["analytics"] is None
 
+# ---------------------------------------------------------------------------------- client workspaces
+as_user(bob)
+own_n = len(call("get_workspace")["posts"])
+acme = ok(call("save_client", "Dana Cole", "COO at a logistics firm"))["client"]
+other = ok(call("save_client", "Second Client"))["client"]
+bad(call("save_client", " "))
+cp = ok(call("save_post", {"text": "Dana's draft"}, acme["id"]))["post"]
+assert [p["id"] for p in call("get_workspace", acme["id"])["posts"]] == [cp["id"]]
+assert not call("get_workspace", other["id"])["posts"] and len(call("get_workspace")["posts"]) == own_n, "workspaces never mix"
+ok(call("save_post", dict(cp, text="Dana's draft, edited"), other["id"]))
+assert len(call("get_workspace", acme["id"])["posts"]) == 1, "an existing post stays in its own workspace"
+ok(call("save_profile", {"about": "Dana voice"}, None, 5, None, None, acme["id"]))
+assert call("get_workspace", acme["id"])["profile"]["voice"]["about"] == "Dana voice"
+assert call("get_workspace")["profile"]["voice"].get("about") != "Dana voice"
+ok(call("save_idea", "An idea for Dana", "", "", None, acme["id"]))
+assert len(call("get_workspace", acme["id"])["ideas"]) == 1
+assert bad(M["LinkedIn"].li_post(cp["id"])), "a client's post never goes out on my own LinkedIn"
+as_user(ana)
+for fn, args in (("get_workspace", (acme["id"],)), ("save_post", ({"text": "x"}, acme["id"])), ("save_client", ("Stolen", "", acme["id"])),
+                 ("delete_client", (acme["id"],)), ("import_posts", ([], acme["id"])), ("luck_check", (acme["id"],)),
+                 ("create_review", ([cp["id"]], None)), ("add_examples", (acme["id"],))):
+    bad(call(fn, *args), fn)
+
+# ---------------------------------------------------------------------------------- approval links
+as_user(bob)
+bad(call("create_review", [], acme["id"]))
+tok = ok(call("create_review", [cp["id"], cp["id"]], acme["id"]))
+assert tok["count"] == 1
+as_user(None)
+rv = ok(call("review_open", tok["token"]))
+assert rv["name"] == "Dana Cole" and len(rv["items"]) == 1 and "bob@example.com" not in json.dumps(rv)
+bad(call("review_open", "guess"))
+it = rv["items"][0]
+bad(call("review_answer", "wrong", it["id"], "approved", "", it["v"]))
+bad(call("review_answer", tok["token"], it["id"], "changes", "", it["v"]))
+ok(call("review_answer", tok["token"], it["id"], "approved", "", it["v"]))
+as_user(bob)
+st = call("get_workspace", acme["id"])["reviews"][cp["id"]]
+assert st["state"] == "approved" and not st["stale"]
+ok(call("save_post", dict(cp, text="Changed after the yes")))
+assert call("get_workspace", acme["id"])["reviews"][cp["id"]]["stale"], "an approval only counts for the text that was read"
+as_user(None)
+r = ok(call("review_answer", tok["token"], it["id"], "approved", "", it["v"]))
+assert r["changed"] and r["item"]["text"] == "Changed after the yes"
+as_user(ana)
+assert call("close_review", tok["token"])["closed"] == 0
+as_user(bob)
+assert call("close_review", tok["token"])["closed"] == 1
+bad(call("review_open", tok["token"]))
+
+# ---------------------------------------------------------------------------------- past posts + numbers + luck check
+past = [{"date": "2026-0%d-1%d 09:00:00" % (m, d), "text": "Post %d-%d about work%s" % (m, d, "?" if d % 2 else ""), "url": ""} for m in range(1, 6) for d in range(0, 5)]
+r = ok(call("import_posts", past + [{"date": "nope", "text": "x"}], acme["id"]))
+assert r["added"] == 25 and r["empty"] == 1, r
+assert ok(call("import_posts", past, acme["id"]))["skipped"] == 25
+top = [{"url": "https://www.linkedin.com/feed/update/urn:li:activity:71000000000000%05d" % i, "date": p["date"][:10], "impressions": 5000 if p["text"].endswith("?") else 500, "engagements": 9} for i, p in enumerate(past)]
+r = ok(call("import_analytics", {"daily": [{"date": "2026-01-10", "impressions": 5}], "top": top}, acme["id"]))
+assert r["by_day"] == 25 and r["by_link"] == 0, r
+lk = ok(call("luck_check", acme["id"], 300))
+q = next(x for x in lk["rows"] if x["label"] == "Ends with a question")
+assert q["verdict"] == "clear" and q["ratio"] == 10.0, q
+assert ok(call("set_topics", {cp["id"]: "story"}, acme["id"]))["saved"] == 1
+src = call("get_workspace", acme["id"])["posts"][0]
+assert ok(call("save_post", {"text": "A fresh take", "source_id": src["id"]}, acme["id"]))["post"]["source_id"] == src["id"]
+assert ok(call("save_post", {"text": "A fresh take", "source_id": src["id"]}))["post"]["source_id"] == "", "no links across workspaces"
+assert ok(call("list_clients"))["clients"][0]["counts"]["posted"] == 25
+ok(call("delete_client", acme["id"]))
+assert not [p for p in T.posts.search(owner=bob) if p["client"] is not None]
+
 # ---------------------------------------------------------------------------------- admin demo data
 as_user(admin)
 ok(call("demo_load"))
@@ -320,7 +389,8 @@ if "legal_server" in M:
 
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
-PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "legal_state", "legal_accept"}
+PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "legal_state", "legal_accept", "lifetime_status", "lifetime_confirm",
+          "review_open", "review_answer"}
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue

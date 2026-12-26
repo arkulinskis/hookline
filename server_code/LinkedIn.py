@@ -147,6 +147,8 @@ def _ready(me, post_id):
     r = C.row_by_id(app_tables.posts, post_id)
     if r is None or r["owner"] != me:
         return None, C.fail("That post no longer exists.")
+    if r["client"] is not None:  # your LinkedIn connection must never publish a client's post under your name
+        return None, C.fail("This post belongs to a client workspace. Your client posts it from their own account.")
     if r["status"] == "posted":
         return None, C.fail("This one is already posted.")
     text = (r["text"] or "").strip()
