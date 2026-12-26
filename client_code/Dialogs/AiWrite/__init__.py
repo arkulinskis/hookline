@@ -9,9 +9,10 @@ class AiWrite(AiWriteTemplate):
     rewrites. The answer streams in; "Use this" closes with the new text, "Keep mine" with None.
     The request goes from this browser straight to Anthropic (hl-ai.js); nothing passes through our server."""
 
-    def __init__(self, text="", **properties):
+    def __init__(self, text="", source=None, **properties):
         super().__init__(**properties)
         self.text = text or ""
+        self.source = source   # an old post to write fresh (Components/Original): four angles instead of the rewrites
         self.result = ""
         empty = not self.text.strip()
         self.title_label.text = "Draft a post" if empty else "Rewrite with AI"
@@ -29,6 +30,14 @@ class AiWrite(AiWriteTemplate):
             self.shape_dd.items = [("Let the AI choose", "")] + [(v["name"], k) for k, v in st.items()]
             state.set_control_attr(self.shape_dd, "aria-label", "Shape")
             state.set_control_attr(self.idea_box, "rows", 3)
+        self.angles = {"since": self.a_since, "story": self.a_moment, "against": self.a_against, "zoom": self.a_zoom}
+        for b in self.angles.values():
+            b.visible = bool(source)
+        if source:
+            self.title_label.text = "Write it fresh"
+            self.draft_part.visible = self.a_draft.visible = False
+            for b in self.acts.values():
+                b.visible = False
         self.out_label.visible = False
         self.use_button.visible = False
 
@@ -36,7 +45,7 @@ class AiWrite(AiWriteTemplate):
         self.out_label.text = str(full)
 
     def _busy(self, on):
-        for b in [self.a_draft] + list(self.acts.values()):
+        for b in [self.a_draft] + list(self.acts.values()) + list(self.angles.values()):
             b.enabled = not on
 
     def _run(self, act):
@@ -54,6 +63,8 @@ class AiWrite(AiWriteTemplate):
         try:
             if act == "draft":
                 txt = hl.ai_call("draft", idea, self.shape_dd.selected_value or "", on_text=self._on_text)
+            elif act.startswith("angle-") and self.source:
+                txt = hl.ai_call("fresh", self.source.get("text") or "", act[6:], on_text=self._on_text)
             else:
                 txt = hl.ai_call("rewrite", self.text, act, on_text=self._on_text)
             self.result = hl.plain(str(txt).strip())
@@ -91,6 +102,22 @@ class AiWrite(AiWriteTemplate):
     @handle("a_question", "click")
     def a_question_click(self, **event_args):
         self._run("question")
+
+    @handle("a_since", "click")
+    def a_since_click(self, **event_args):
+        self._run("angle-since")
+
+    @handle("a_moment", "click")
+    def a_moment_click(self, **event_args):
+        self._run("angle-story")
+
+    @handle("a_against", "click")
+    def a_against_click(self, **event_args):
+        self._run("angle-against")
+
+    @handle("a_zoom", "click")
+    def a_zoom_click(self, **event_args):
+        self._run("angle-zoom")
 
     @handle("keep_button", "click")
     def keep_button_click(self, **event_args):

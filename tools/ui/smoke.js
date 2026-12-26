@@ -97,15 +97,15 @@
     await open('#posts', /Drafts/);
     await open('#calendar', /Drafts to place/);
     await open('#calendar/2026-01', /January/);
-    await open('#insights', /Bring your numbers|Impressions over time/);
-    const ex = button(/Load example posts/);
+    await open('#insights', /Build yours|Views over time/);
+    const ex = button(/Try it with example posts/);
     if (ex) {
       ex.click();
-      try { await until(() => /Impressions over time/.test($('.ui-main').innerText), 'example insights', 30000); }
+      try { await until(() => /Views over time/.test($('.ui-main').innerText), 'example insights', 30000); }
       catch (e) { log.push('insights text: ' + $('.ui-main').innerText.slice(0, 400).replace(/\s+/g, ' ')); throw e; }
       await sleep(600);
     }
-    await open('#insights', /Impressions over time/);
+    await open('#insights', /Views over time/);
     if (!$('.in-chart-box svg')) bad.push('#insights: no line chart');
     await open('#calendar', /Your rhythm/);
     const rb = button(/Month recap/);

@@ -17,7 +17,7 @@ class Landscape(LandscapeTemplate):
 
     def __init__(self, **properties):
         self.on_again = None
-        self.data = None
+        self.data: dict = {}
         self.example, self.view, self.cur, self._shown, self._tries = False, None, 0, False, 0
         super().__init__(**properties)
         self._picked = anvil.js.report_exceptions(self._pick)

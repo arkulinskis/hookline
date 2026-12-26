@@ -332,6 +332,15 @@ def write_again(post):
     router.go("studio", "new")
 
 
+def review_text(r):
+    """An approval link's answer for a post -> (kind, text) or None. r = ws["reviews"][post id]."""
+    if not r:
+        return None
+    if r.get("stale"):
+        return "wait", "Edited since the answer"
+    return {"approved": ("ok", "Approved"), "changes": ("todo", "Changes asked"), "waiting": ("wait", "Waiting for an answer")}.get(r.get("state"))
+
+
 NO_TOPIC = "#7b8798"
 LAND_MONTHS = 12
 

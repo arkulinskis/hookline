@@ -39,6 +39,9 @@ class Ideas(IdeasTemplate):
         self.ideas_panel.items = [{"idea": i, "pillar": hl.pillar(ws, i.get("pillar")), "host": self} for i in lst]
         self.empty.visible = not lst
         self.dom_nodes["empty_title"].textContent = "No used ideas yet" if self.filter == "used" else "No ideas waiting"
+        wins = hl.winners(ws)[:3] if self.filter == "open" else []
+        self.win_part.visible = bool(wins)
+        self.win_panel.items = wins
         pr = self.prompts()
         self.question_label.text = pr[self.pi % len(pr)]
         kinds = hl.consts()["KINDS"]

@@ -32,7 +32,7 @@ class Voice(VoiceTemplate):
     def _save_voice(self, extra=None):
         body = dict(self.v)
         body.update(extra or {})
-        r = state.call("save_profile", body)
+        r = state.call("save_profile", body, None, None, None, None, hl.client_id())
         if r:
             self.ws["profile"] = r["profile"]
             self.v = copy.deepcopy(r["profile"].get("voice") or {})
@@ -182,7 +182,7 @@ class Voice(VoiceTemplate):
     @handle("save_rhythm_button", "click")
     def save_rhythm_button_click(self, **event_args):
         tz = str(window.Intl.DateTimeFormat().resolvedOptions().timeZone or "")
-        r = state.call("save_profile", None, self._read_pillars(), self.cadence_box.text, self.reminders_box.checked, tz)
+        r = state.call("save_profile", None, self._read_pillars(), self.cadence_box.text, self.reminders_box.checked, tz, hl.client_id())
         if r:
             self.ws["profile"] = r["profile"]
             state.toast("Saved", "ok")

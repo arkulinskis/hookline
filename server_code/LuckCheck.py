@@ -68,7 +68,7 @@ def shuffle_test(yes, no, rnd):
 
 def analyse(posts, pillars, offset=0):
     rnd = random.Random(7)   # the same posts always give the same answer
-    found = []
+    found: list = []
     for label, tip, test in habits(posts, pillars, offset):
         yes = [p["metrics"]["impressions"] for p in posts if test(p)]
         no = [p["metrics"]["impressions"] for p in posts if not test(p)]
@@ -76,8 +76,9 @@ def analyse(posts, pillars, offset=0):
             continue
         p = shuffle_test([math.log(v + 1) for v in yes], [math.log(v + 1) for v in no], rnd)
         a, b = _median(yes), _median(no)
-        found.append({"label": label, "tip": tip, "n_with": len(yes), "n_without": len(no), "with": int(a), "without": int(b),
-                      "ratio": round(a / b, 2) if b else None, "chance": round(100 * p, 1), "_p": p})
+        row: dict = {"label": label, "tip": tip, "n_with": len(yes), "n_without": len(no), "with": int(a), "without": int(b),
+                      "ratio": round(a / b, 2) if b else None, "chance": round(100 * p, 1), "_p": p}
+        found.append(row)
     found.sort(key=lambda r: r["_p"])
     worst = 0.0
     for i, r in enumerate(found):   # Holm: the more habits you look at, the stronger each one has to be

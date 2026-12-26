@@ -16,6 +16,12 @@ class DropFile(DropFileTemplate):
         d["drop"].addEventListener("dragleave", self._leave)
         d["drop"].addEventListener("drop", self._drop)
 
+    def set_text(self, title, note, accept):
+        """Other wording and file types (Dialogs/BringPosts)."""
+        d = self.dom_nodes
+        d["title"].textContent, d["note"].textContent = title, note
+        d["file"].setAttribute("accept", accept)
+
     def open(self):
         self.dom_nodes["file"].click()
 

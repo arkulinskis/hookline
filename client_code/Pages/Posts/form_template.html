@@ -6,7 +6,7 @@
           <h1>Posts</h1>
           <div class="muted ps-sub"><span anvil:dom-node="summary"></span> waiting in <a href="#ideas">Ideas</a></div>
         </div>
-        <a class="ui-btn primary" href="#studio/new"><i class="ic ic-plus"></i>New post</a>
+        <div class="ui-row"><anvil-component type="Button" name="ask_button" prop:text="Ask someone to approve" prop:role='["btn", "ic-link"]'></anvil-component><a class="ui-btn primary" href="#studio/new"><i class="ic ic-plus"></i>New post</a></div>
       </div>
       <div class="hl-due" anvil:name="due_bar">
         <i class="ic ic-bell"></i>

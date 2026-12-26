@@ -5,10 +5,10 @@ import anvil.js
 from anvil.js import window
 
 from ._anvil_designer import ShellTemplate
-from ... import auth, router, state
+from ... import auth, hl, lifetime, router, state
 
 THEMES = ["auto", "light", "dark"]
-MORE = ("lab", "voice", "profile", "admin", "carousel")  # pages behind the phone tab bar's More
+MORE = ("lab", "voice", "profile", "admin", "carousel", "clients")  # pages behind the phone tab bar's More
 
 
 class Shell(ShellTemplate):
@@ -50,7 +50,22 @@ class Shell(ShellTemplate):
             self.menu_name.text = me.get("name") or ""
             self.menu_email.text = me.get("email") or ""
             self.admin_link.visible = bool(me.get("is_admin"))
+            self.lifetime_link.visible = lifetime.gate_on()
+        c = hl.client() if me and page not in ("landing", "review", "profile", "admin", "clients") else None
+        self.as_band.visible = bool(c)
+        if c:
+            self.dom_nodes["as_name"].textContent = c["name"]
+            self.dom_nodes["as_dot"].style.background = c.get("color") or ""
         self._show_theme()
+
+    def own_click(self, event):
+        """Back from a client's workspace to your own."""
+        hl.set_client(None)
+        router.go("posts")
+
+    def lifetime_click(self, event):
+        self.menu.visible = False
+        lifetime.offer()
 
     # ---- account menu
     @handle("avatar_button", "click")

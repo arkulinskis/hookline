@@ -23,6 +23,12 @@ class PostCard(PostCardTemplate):
         d["fmt_icon"].setAttribute("title", fmt[0])
         if not p.get("example"):
             d["ex_badge"].remove()
+        rv = hl.review_text(self.item.get("review"))
+        if rv:
+            d["rev"].textContent = rv[1]
+            d["rev"].classList.add(rv[0])
+        else:
+            d["rev"].remove()
         w = hl.when(p)
         d["when"].textContent = ((hl.fmt_date(w) if p["status"] == "posted" else hl.fmt_datetime(w)) if w
                                  else "edited " + hl.ago(p.get("updated")))

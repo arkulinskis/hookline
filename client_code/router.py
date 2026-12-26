@@ -27,6 +27,8 @@ PAGES = {
     "carousel": ("user", "Carousel"),
     "launch": ("user", "First hour"),
     "profile": ("user", "Your profile"),
+    "clients": ("user", "People you write for"),
+    "review": (None, "Posts to read"),
     "admin": ("admin", "Admin"),
 }
 NAV = [("studio", "Write", "pen"), ("posts", "Posts", "list"), ("calendar", "Calendar", "calendar"),
@@ -74,6 +76,12 @@ def _form(name):
     if name == "profile":
         from .Pages.Profile import Profile
         return Profile
+    if name == "clients":
+        from .Pages.Clients import Clients
+        return Clients
+    if name == "review":
+        from .Pages.Review import Review
+        return Review
     from .Pages.Admin import Admin
     return Admin
 

@@ -1,11 +1,10 @@
 import json
-import re
 
 from anvil import *
 from anvil.js import window
 
 from ._anvil_designer import InsightsTemplate
-from ... import hl, state
+from ... import hl, lifetime, state
 
 DOW = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]
 
@@ -14,14 +13,15 @@ def avg(a):
     return sum(a) / float(len(a)) if a else 0.0
 
 
-def group_avg(posts, key_fn, label_fn):
+def groups(posts, key_fn, label_fn):
+    """[(label, the middle post's views, posts)] best first. Medians, so one runaway hit doesn't crown a whole group."""
     g: dict = {}
     for p in posts:
         k = key_fn(p)
         if k is None or k == "":
             continue
         g.setdefault(k, []).append(p["metrics"]["impressions"])
-    return sorted([(label_fn(k), avg(v), len(v)) for k, v in g.items()], key=lambda r: -r[1])
+    return sorted([(label_fn(k), hl.median(v), len(v)) for k, v in g.items()], key=lambda r: -r[1])
 
 
 def bars(rows, unit="views", small=None):
@@ -38,42 +38,35 @@ def F(pre, b="", post=""):
 
 
 def findings(ws, posts):
-    """Patterns in the posts with results (the same rules as the JavaScript version)."""
-    if len(posts) < 5:
-        return [F("Log results for at least 5 posts and Hookline starts spotting patterns.")]
+    """What stands out in the posts with results. Middle posts, at least 3 on each side, and only gaps of 20% or more."""
+    if len(posts) < 6:
+        return [F("Log results for at least 6 posts and Hookline starts comparing them.")]
     out = []
-    fm = [r for r in group_avg(posts, lambda p: p.get("format"), hl.format_label) if r[2] >= 2]
-    if len(fm) >= 2:
-        out.append(F("", fm[0][0], " posts get %.1f× the views of %s posts for you." % (fm[0][1] / fm[-1][1], fm[-1][0].lower())))
-    pl = [r for r in group_avg(posts, lambda p: p.get("pillar"), lambda k: (hl.pillar(ws, k) or {}).get("name") or k) if r[2] >= 2]
-    if len(pl) >= 2:
-        out.append(F("Your ", pl[0][0], " posts do best (%s views on average)." % hl.fmt_num(pl[0][1])))
-    imp = lambda lst: avg([p["metrics"]["impressions"] for p in lst])  # noqa: E731
-    short = [p for p in posts if len(hl.hook(p.get("text"))) <= 60]
-    long_ = [p for p in posts if len(hl.hook(p.get("text"))) > 60]
-    if len(short) >= 3 and len(long_) >= 3:
-        a, b = imp(short), imp(long_)
-        out.append(F("Short first lines (under 60 characters) get ", "%d%% more views" % round(100 * (a / b - 1)), " than longer ones.")
-                   if a > b else F("Longer first lines are doing fine for you: your audience reads past the hook."))
-    link = re.compile(r"https?://")
-    wl = [p for p in posts if link.search(p.get("text") or "")]
-    nl = [p for p in posts if not link.search(p.get("text") or "")]
-    if len(wl) >= 2 and len(nl) >= 3:
-        l1, l2 = imp(wl), imp(nl)
-        if l1 < l2:
-            out.append(F("Posts with a link in the text got ", "%d%% fewer views" % round(100 * (1 - l1 / l2)), ". Keep links in the first comment."))
-    q = [p for p in posts if (p.get("text") or "").strip().endswith("?")]
-    nq = [p for p in posts if not (p.get("text") or "").strip().endswith("?")]
-    if len(q) >= 3 and len(nq) >= 3:
-        c1 = avg([p["metrics"].get("comments") or 0 for p in q])
-        c2 = avg([p["metrics"].get("comments") or 0 for p in nq])
-        if c1 > 0 or c2 > 0:
-            out.append(F("Ending with a question brings ", ("%.1f×" % (c1 / c2) if c2 else "more") + " comments", ".") if c1 >= c2
-                       else F("Your posts without a closing question get more comments. Your audience comments anyway."))
-    wd = [r for r in group_avg(posts, lambda p: p.get("_dow"), lambda k: DOW[k]) if r[2] >= 2]
-    if len(wd) >= 3:
-        out.append(F("", wd[0][0], " is your strongest day so far."))
-    return out or [F("Keep logging results: no clear pattern yet, which usually means consistency matters more than tactics right now.")]
+
+    def split(test, key="impressions"):
+        yes = [p["metrics"].get(key) or 0 for p in posts if test(p)]
+        no = [p["metrics"].get(key) or 0 for p in posts if not test(p)]
+        if len(yes) < 3 or len(no) < 3:
+            return None
+        a, b = hl.median(yes), hl.median(no)
+        return (a, b, len(yes), len(no)) if a and b and max(a, b) >= 1.2 * min(a, b) else None
+
+    for rows, pre in ((groups(posts, lambda p: p.get("format"), hl.format_label), ""),
+                      (groups(posts, lambda p: p.get("pillar"), lambda k: (hl.pillar(ws, k) or {}).get("name") or k), "Your ")):
+        rows = [r for r in rows if r[2] >= 3]
+        if len(rows) >= 2 and rows[-1][1] and rows[0][1] >= 1.2 * rows[-1][1]:
+            out.append(F(pre, "%s posts" % rows[0][0], ": %s views on the middle one (%d posts), against %s for %s (%d posts)." % (
+                hl.fmt_num(rows[0][1]), rows[0][2], hl.fmt_num(rows[-1][1]), rows[-1][0].lower() if not pre else rows[-1][0], rows[-1][2])))
+    tests = [("First lines of 60 characters or fewer", "longer ones", lambda p: len(hl.hook(p.get("text"))) <= 60, "impressions", "views"),
+             ("Posts with a link in the text", "posts without", lambda p: "http://" in (p.get("text") or "") or "https://" in (p.get("text") or ""), "impressions", "views"),
+             ("Posts that end on a question", "the others", lambda p: (p.get("text") or "").strip().endswith("?"), "comments", "comments")]
+    for label, other, test, key, unit in tests:
+        r = split(test, key)
+        if r:
+            out.append(F("", label, ": %s %s on the middle one (%d posts), against %s for %s (%d posts)." % (hl.fmt_num(r[0]), unit, r[2], hl.fmt_num(r[1]), other, r[3])))
+    if not out:
+        return [F("No gap of 20% or more between your groups yet. Keep your rhythm and look again next month.")]
+    return out + [F("A gap this size can still be chance. The luck check below tells them apart.")]
 
 
 class Insights(InsightsTemplate):
@@ -86,6 +79,7 @@ class Insights(InsightsTemplate):
         self._shown = False
         self.drop_empty.on_file = self.import_file
         self.drop_data.on_file = self.import_file
+        self.land.on_again = self._again
         self.reload()
 
     @handle("", "show")
@@ -105,6 +99,10 @@ class Insights(InsightsTemplate):
             p["_dow"] = int(window.Date(p["posted_at"]).getDay())
         with_m = [p for p in posted if (p.get("metrics") or {}).get("impressions")]
         has = bool(an or with_m)
+        if with_m:
+            self.land.draw(hl.landscape(ws))
+        else:
+            self.land.draw(hl.landscape_example(), example=True)
         self.rmex_button.visible = bool(ws.get("has_examples"))
         self.empty_part.visible = not has
         self.data_part.visible = has
@@ -121,8 +119,8 @@ class Insights(InsightsTemplate):
         d["k_posts"].textContent = str(len(last30))
         d["k_target"].textContent = " / %d" % round(cad * 30 / 7.0)
         d["k_posts_sub"].textContent = "Your target: %s a week" % cad
-        d["k_views"].textContent = hl.fmt_num(avg([p["metrics"]["impressions"] for p in recent]))
-        d["k_views_sub"].textContent = "Last %d posts with results" % min(20, len(with_m))
+        d["k_views"].textContent = hl.fmt_num(hl.median([p["metrics"]["impressions"] for p in recent]))
+        d["k_views_sub"].textContent = "The middle of your last %d" % min(20, len(with_m))
         d["k_rate"].textContent = "%.1f%%" % avg(rates) if rates else "–"
         total = an.get("followers_total") if an else None
         d["k_fol"].textContent = ("+%d" % fol) if fol is not None else (hl.fmt_num(total) if total else "–")
@@ -131,9 +129,16 @@ class Insights(InsightsTemplate):
         d["chart_sub"].textContent = ("From your LinkedIn export, imported " + hl.ago(an.get("imported"))) if an else "Import your export to see daily numbers"
         d["find_sub"].textContent = "Patterns in your %s with results" % state.plural(len(with_m), "post")
         self.find_panel.items = findings(ws, with_m)
-        for rows, panel, empty in ((group_avg(with_m, lambda p: p.get("format"), hl.format_label), self.fmt_panel, self.fmt_empty),
-                                   (group_avg(with_m, lambda p: p.get("pillar"), lambda k: (hl.pillar(ws, k) or {}).get("name") or k), self.pil_panel, self.pil_empty),
-                                   (group_avg(with_m, lambda p: p.get("_dow"), lambda k: DOW[k]), self.day_panel, self.day_empty)):
+        wins = hl.winners(ws)[:4]
+        self.win_part.visible = bool(wins)
+        self.win_panel.items = wins
+        ids = {p["id"] for p in (ws.get("profile") or {}).get("pillars") or []}
+        self.topics_button.visible = bool(ids) and any(p.get("pillar") not in ids for p in posted)
+        self.luck_label.visible = False
+        self.luck_panel.items = []
+        for rows, panel, empty in ((groups(with_m, lambda p: p.get("format"), hl.format_label), self.fmt_panel, self.fmt_empty),
+                                   (groups(with_m, lambda p: p.get("pillar"), lambda k: (hl.pillar(ws, k) or {}).get("name") or k), self.pil_panel, self.pil_empty),
+                                   (groups(with_m, lambda p: p.get("_dow"), lambda k: DOW[k]), self.day_panel, self.day_empty)):
             panel.items = bars(rows)
             empty.visible = not rows
         self.top_panel.items = sorted(with_m, key=lambda p: -p["metrics"]["impressions"])[:8]
@@ -164,7 +169,7 @@ class Insights(InsightsTemplate):
         if not summary.get("daily") and not summary.get("top"):
             state.toast("That file had no dates with impressions, or post links. Use LinkedIn's Analytics → Export.", "error")
             return
-        r = state.call("import_analytics", summary)
+        r = state.call("import_analytics", summary, hl.client_id())
         if r:
             state.toast("Imported %s and %s%s" % (state.plural(len(summary.get("daily") or []), "day"),
                                                   state.plural(len(summary.get("top") or []), "post"),
@@ -177,7 +182,7 @@ class Insights(InsightsTemplate):
 
     @handle("examples_button", "click")
     def examples_button_click(self, **event_args):
-        if state.call("add_examples"):
+        if state.call("add_examples", hl.client_id()):
             state.toast("Example posts loaded", "ok")
             self.reload()
 
@@ -185,6 +190,46 @@ class Insights(InsightsTemplate):
     def rmex_button_click(self, **event_args):
         if confirm("Your own posts, ideas and imports stay.", title="Remove the example posts?",
                    buttons=[("Cancel", False), ("Remove", True)], role="app-dialog"):
-            if state.call("remove_examples") is not None:
+            if state.call("remove_examples", hl.client_id()) is not None:
                 state.toast("Examples removed")
                 self.reload()
+
+    def _again(self, post_id):
+        post = next((p for p in self.ws["posts"] if p["id"] == post_id), None)
+        if post:
+            hl.write_again(post)
+
+    @handle("past_button", "click")
+    def past_button_click(self, **event_args):
+        from ...Dialogs.BringPosts import BringPosts
+        if alert(BringPosts(), buttons=[], role="app-dialog"):
+            self.reload()
+
+    @handle("past_empty_button", "click")
+    def past_empty_button_click(self, **event_args):
+        self.past_button_click()
+
+    @handle("topics_button", "click")
+    def topics_button_click(self, **event_args):
+        from ...Dialogs.Topics import Topics
+        if alert(Topics(ws=self.ws), buttons=[], role="app-dialog"):
+            self.reload()
+
+    @handle("luck_button", "click")
+    def luck_button_click(self, **event_args):
+        if not lifetime.gate("The luck check"):
+            return
+        r = state.call("luck_check", hl.client_id(), int(window.Date().getTimezoneOffset()))
+        if not r:
+            return
+        rows = r["rows"]
+        self.luck_label.visible = True
+        if r["posts"] < r["needed"]:
+            self.luck_label.text = "It needs %d posts with numbers. You have %d." % (r["needed"], r["posts"])
+        elif not rows:
+            self.luck_label.text = "Your posts are too alike to compare: every habit needs at least a few posts with it and without it."
+        else:
+            clear = len([x for x in rows if x["verdict"] == "clear"])
+            self.luck_label.text = "%s checked on %d posts. %s A pattern is still not a cause: topic and timing play in." % (
+                state.plural(len(rows), "habit"), r["posts"], "%d held up." % clear if clear else "None held up yet, which is normal under about 40 posts.")
+        self.luck_panel.items = rows

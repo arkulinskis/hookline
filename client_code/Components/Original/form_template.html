@@ -1,0 +1,27 @@
+---
+custom_component: true
+properties: []
+toolbox_item:
+  title: The original post
+  group: Hookline
+help_text: |
+  The old post a draft was started from, with angles and a freshness meter. Call draw(source, draft) and update(text).
+---
+<div class="orig-host"><section class="orig" anvil:name="box" aria-label="The original post">
+  <div class="orig-old">
+    <h2 class="orig-h">The original <a anvil:dom-node="link" href="#studio">open it</a></h2>
+    <p class="small muted" anvil:dom-node="meta"></p>
+    <div class="orig-text" anvil:dom-node="text" tabindex="0"></div>
+  </div>
+  <div class="orig-new">
+    <anvil-component type="Label" name="result_label" prop:role='["small-text"]'></anvil-component>
+    <div anvil:name="angles">
+      <h2 class="orig-h">Come at it from</h2>
+      <div class="ui-row orig-angles"><anvil-component type="Button" name="since_button" prop:text="What changed since" prop:role='["btn", "btn-sm"]'></anvil-component><anvil-component type="Button" name="moment_button" prop:text="The moment behind it" prop:role='["btn", "btn-sm"]'></anvil-component><anvil-component type="Button" name="against_button" prop:text="The case against it" prop:role='["btn", "btn-sm"]'></anvil-component><anvil-component type="Button" name="zoom_button" prop:text="One detail, bigger" prop:role='["btn", "btn-sm"]'></anvil-component><anvil-component type="Button" name="ai_button" prop:text="Draft it with AI" prop:role='["btn", "btn-ghost", "btn-sm", "ic-sparkle"]'></anvil-component></div>
+    </div>
+    <div anvil:name="meter">
+      <div class="orig-bar" anvil:dom-node="bar"><i anvil:dom-node="fill"></i></div>
+      <anvil-component type="Label" name="fresh_label" prop:role='["small-text"]'></anvil-component>
+    </div>
+  </div>
+</section></div>

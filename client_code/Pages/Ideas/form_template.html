@@ -18,6 +18,11 @@
             <span class="ui-spacer"></span>
             <anvil-component type="Button" name="ai_button" prop:text="Suggest 10 ideas" prop:role='["btn", "btn-sm", "ic-sparkle"]'></anvil-component>
           </div>
+          <section class="win" anvil:name="win_part">
+            <h2>Worth writing again</h2>
+            <p class="small muted">Your own posts that beat your usual views by a quarter or more, at least two months old. LinkedIn publishes no rule for how long to wait; advice runs from two weeks to three months.</p>
+            <div class="nd-rows"><anvil-component type="RepeatingPanel" name="win_panel" prop:item_template="Hookline.Items.WinnerRow" prop:role='["contents"]'></anvil-component></div>
+          </section>
           <anvil-component type="RepeatingPanel" name="ideas_panel" prop:item_template="Hookline.Items.IdeaRow" prop:role='["id-list"]'></anvil-component>
           <div class="ui-empty" anvil:name="empty">
             <i class="ic ic-bulb"></i>
@@ -39,7 +44,7 @@
               <anvil-component type="RepeatingPanel" name="kinds_panel" prop:item_template="Hookline.Items.SegBtn" prop:role='["contents"]'></anvil-component>
             </div>
           </div>
-          <div class="ui-card">
+          <div class="id-whybox">
             <h2 class="id-why-h">Why your own life?</h2>
             <p class="small muted id-why">Hookline doesn't hand you a library of other people's viral posts. Readers can tell, and LinkedIn's feed now favours real expertise and substance. Your moments, mistakes and numbers are what nobody else can post.</p>
           </div>

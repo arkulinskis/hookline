@@ -40,10 +40,13 @@ class Studio(StudioTemplate):
             self.post = blank()
             self.post["text"] = seed.get("text") or ""
             self.post["pillar"] = seed.get("pillar") or ""
+            self.post["source_id"] = seed.get("source")
             if seed.get("idea"):
                 state.store_set("seedIdea", seed.get("idea"))
         self.checks_panel.add_event_handler("x-fix", self._fix)
         self.preview.on_expand = self._expanded
+        self.original.on_line = self._starter
+        self.original.on_ai = self._ai_fresh
         state.set_control_attr(self.text_box, "aria-label", "Your post")
         state.set_control_attr(self.fc_box, "aria-label", "First comment")
         state.set_control_attr(self.notes_box, "aria-label", "Notes")
@@ -64,6 +67,13 @@ class Studio(StudioTemplate):
         if due:
             self.due_text.text = "%s due now: “%s”" % (state.plural(len(due), "post"), hl.hook(due[0]["text"])[:70])
             state.set_attr(self.due_link, "href", router.href("studio", due[0]["id"]))
+        rv = ((ws.get("reviews") or {}).get(p.get("id")) or {}) if p.get("status") != "posted" else {}
+        said = hl.review_text(rv)
+        self.review_bar.visible = bool(said)
+        if said:
+            self.review_label.text = said[1] + ((": “%s”" % rv["note"]) if rv.get("note") else ".")
+        src = next((x for x in ws["posts"] if x["id"] == p.get("source_id")), None) if p.get("source_id") else None
+        self.original.draw(src, p)
         self.page_title.text = "Edit your post" if p.get("id") else "Write a post"
         self.status_line.text = hl.status_label(p.get("status")) if p.get("id") else "New post"
         pillars = (ws.get("profile") or {}).get("pillars") or []
@@ -89,7 +99,8 @@ class Studio(StudioTemplate):
         posted = p.get("status") == "posted"
         self.schedule_button.text = "Reschedule" if p.get("status") == "scheduled" else "Schedule"
         self.post_button.visible = not posted
-        self.post_button.text = "Post now" if li.get("connected") else "Post on LinkedIn"
+        c = hl.client()
+        self.post_button.text = "Copy for %s" % c["name"].split(" ")[0] if c else "Post now" if li.get("connected") else "Post on LinkedIn"
         self.metrics_button.visible = posted
         fresh = posted and bool(p.get("posted_at")) and hl.now_ms() - hl.time_ms(p.get("posted_at")) < 24 * 3600 * 1000
         self.launch_button.visible = bool(fresh)
@@ -106,7 +117,8 @@ class Studio(StudioTemplate):
         self.dom_nodes["bar_fill"].style.width = "%.1f%%" % min(100, 100.0 * n / 3000)
         words = c.get("words") or 0
         self.readtime_label.text = ("%s · ~%d s read" % (state.plural(words, "word"), max(1, round(words / 230.0 * 60)))) if words else ""
-        me = state.me() or {}
+        self.original.update(t)
+        me = hl.author()
         self.mode_desktop.classes["on"] = self.mode == "desktop"
         self.mode_mobile.classes["on"] = self.mode == "mobile"
         self.preview.draw(t, {"name": me.get("name"), "headline": hl.headline(self.ws), "mode": self.mode,
@@ -118,7 +130,7 @@ class Studio(StudioTemplate):
             s = c["score"]
             self.score_title.text = "Ready to go" if s >= 80 else "Nearly there" if s >= 55 else "Needs work"
             todo = len([i for i in c["items"] if i["level"] != "good"])
-            self.score_text.text = "%s. Fixes are optional: it's your post." % state.plural(todo, "suggestion")
+            self.score_text.text = "%s. This rates the writing. It can't predict reach." % state.plural(todo, "suggestion")
             self.checks_panel.items = c["items"]
         else:
             self.score_title.text = "Post check"
@@ -131,7 +143,7 @@ class Studio(StudioTemplate):
         """The "Sounds like you" card: the draft against your past posts and banned words, plus AI-ish patterns."""
         voice = (self.ws.get("profile") or {}).get("voice") or {}
         try:
-            vm = hl.voice_match(t, voice)
+            vm: dict = hl.voice_match(t, voice)
         except Exception as e:  # the check must never stop the editor
             print("voice match failed: %r" % e)
             vm = {"score": 0, "ready": False, "samples": 0, "items": []}
@@ -259,6 +271,31 @@ class Studio(StudioTemplate):
         if focus:
             self.text_box.focus()
 
+    def _starter(self, line):
+        """A starter line from "The original": into an empty draft, or under what's there."""
+        t = self.post.get("text") or ""
+        self.set_text(t.rstrip() + "\n\n" + line if t.strip() else line + "\n\n", True)
+
+    def _ai_fresh(self, source):
+        if not hl.ai_has():
+            self.ai_button_click()
+            return
+        from ...Dialogs.AiWrite import AiWrite
+        result = alert(AiWrite(text=self.post.get("text") or "", source=source), buttons=[], role=["app-dialog", "wide"], large=True)
+        if result:
+            self.set_text(result, True)
+
+    @handle("stop_button", "click")
+    def stop_button_click(self, **event_args):
+        rv = (self.ws.get("reviews") or {}).get(self.post.get("id")) or {}
+        if rv.get("token") and confirm("The link stops working for every post in it. Answers you already have go away.", title="Stop sharing?",
+                                       buttons=[("Cancel", False), ("Stop sharing", True)], role="app-dialog"):
+            if state.call("close_review", rv["token"]) is not None:
+                state.toast("The link is closed", "ok")
+                self.save()
+                self.ws = hl.load() or self.ws
+                self.draw()
+
     def replace_hook(self, line):
         t = self.post.get("text") or ""
         if not t.strip():
@@ -377,7 +414,10 @@ class Studio(StudioTemplate):
             return
         from ...Dialogs.PostIt import PostIt
         action = alert(PostIt(post=self.post, ws=self.ws), buttons=[], role=["app-dialog", "wide"], large=True)
-        if action == "copyopen":
+        if action == "copyclient":
+            if self.save() is not None:
+                hl.copy(self.post["text"], "Copied. Send it to them, then mark it as posted once it's up.")
+        elif action == "copyopen":
             if self.save() is not None:
                 hl.open_linkedin(self.post["text"])
                 window.setTimeout(self._ask_posted, 600)

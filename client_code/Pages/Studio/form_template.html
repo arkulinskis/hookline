@@ -17,6 +17,12 @@
         </div>
       </div>
 
+      <div class="rv-bar" anvil:name="review_bar">
+        <anvil-component type="Label" name="review_label" prop:role='["t"]'></anvil-component>
+        <span class="ui-spacer"></span><anvil-component type="Button" name="stop_button" prop:text="Stop sharing" prop:role='["btn", "btn-ghost", "btn-sm"]'></anvil-component>
+      </div>
+      <anvil-component type="Hookline.Components.Original" name="original"></anvil-component>
+
       <div class="st-grid">
         <section class="ui-card st-main">
           <div class="st-top">
@@ -61,7 +67,7 @@
         </section>
 
         <aside class="st-side">
-          <div class="ui-card">
+          <div class="st-part">
             <div class="ui-row between st-prev-head">
               <h2 class="st-h">Preview</h2>
               <div class="ui-seg" role="group" aria-label="Preview size">
@@ -72,7 +78,7 @@
             <anvil-component type="Hookline.Components.FeedPreview" name="preview"></anvil-component>
             <p class="small faint st-fold-note">Dashed line = where “see more” cuts it (about 210 characters on desktop, 140 on phones). Click “…see more” to see it all.</p>
           </div>
-          <div class="ui-card">
+          <div class="st-part">
             <div class="st-score">
               <anvil-component type="Hookline.Components.ScoreRing" name="score_ring"></anvil-component>
               <div>
@@ -82,7 +88,7 @@
             </div>
             <anvil-component type="RepeatingPanel" name="checks_panel" prop:item_template="Hookline.Items.Check" prop:role='["hl-checks"]'></anvil-component>
           </div>
-          <div class="ui-card st-voice">
+          <div class="st-part st-voice">
             <div class="st-score">
               <anvil-component type="Hookline.Components.ScoreRing" name="voice_ring"></anvil-component>
               <div>

@@ -26,6 +26,8 @@ layout_metadata:
             </div>
             <a href="#profile"><i class="ic ic-user"></i>Your profile</a>
             <a href="#voice"><i class="ic ic-sliders"></i>Voice &amp; settings</a>
+            <a href="#clients"><i class="ic ic-users"></i>People you write for</a>
+            <button type="button" anvil:name="lifetime_link" anvil:on-dom:click="self.lifetime_click"><i class="ic ic-key"></i>Lifetime access</button>
             <a href="#admin" anvil:name="admin_link"><i class="ic ic-shield"></i>Admin</a>
             <div class="ui-menu-block"><span class="small muted">Appearance</span>
               <div class="ui-seg" role="group" aria-label="Appearance">
@@ -42,6 +44,11 @@ layout_metadata:
       </div>
     </div>
   </header>
+
+  <div class="as-band" anvil:name="as_band"><div class="as-in">
+    <i anvil:dom-node="as_dot" aria-hidden="true"></i><span>Writing as <b anvil:dom-node="as_name"></b></span>
+    <a href="#clients">Switch</a><button type="button" anvil:on-dom:click="self.own_click">Back to my own posts</button>
+  </div></div>
 
   <main class="ui-main">
     <anvil-slot name="content"></anvil-slot>

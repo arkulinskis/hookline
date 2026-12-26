@@ -2,7 +2,7 @@ from anvil import *
 import anvil.js
 
 from ._anvil_designer import LandingTemplate
-from ... import hl, state
+from ... import hl, lifetime, state
 
 # The app's video on the Addanapp YouTube channel (APP_MAKER/youtube/manifest.json), shown in the Watch section.
 YT_VIDEO = "2r4Y2NZxwmw"
@@ -14,7 +14,7 @@ SAMPLE = ("I almost didn't post this.\n\nFor two years I wrote LinkedIn posts in
 
 
 class Landing(LandingTemplate):
-    """#landing (Persuade; also "About" for members). The hero is a live demo of the studio, all in the browser:
+    """#landing (Persuade; also "About" for members). The hero is an example landscape (invented numbers, labelled). Below it a live demo of the studio, all in the browser:
     type in pane 1, see where LinkedIn's "see more" cuts it in pane 2 (Components/FeedPreview), read the post check in
     pane 3 (HL.check through hl.py). Static copy lives in the template."""
 
@@ -26,6 +26,16 @@ class Landing(LandingTemplate):
         if me:
             state.set_attr(self.band_link, "href", "#studio")
             anvil.js.get_dom_node(self.band_link).textContent = "Open the studio"
+        self.land.draw(hl.landscape_example(), example=True)
+        free = ("Yes. Writing, checks, previews, the calendar, reminders, carousels, your landscape and posting cost nothing. "
+                "The AI is optional and runs on your own Anthropic key, so you pay Anthropic directly.")
+        s = lifetime.status()
+        if s.get("gate"):
+            free += (" Three extras for people who do this for a living (client workspaces, approval links and the luck check) "
+                     "come with lifetime access: $%s once, no subscription." % s.get("price"))
+        self.dom_nodes["free_text"].textContent = free
+        self.dom_nodes["price_line"].textContent = ("The luck check, approval links and client workspaces are part of lifetime "
+                                                    "access, $%s once. The rest is free." % s.get("price")) if s.get("gate") else ""
         self.mode = "mobile"
         self.lp_text.text = SAMPLE
         state.set_control_attr(self.lp_text, "aria-label", "Type or paste a post")

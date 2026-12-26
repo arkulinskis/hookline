@@ -7,7 +7,7 @@ state and the Privacy & Terms kit is told.
 import anvil.server
 import anvil.users
 
-from . import legal, state
+from . import hl, legal, state
 
 AUTH_ERRORS = [
     (anvil.users.UserExists, "An account with that email already exists. Try signing in."),
@@ -89,4 +89,5 @@ def google(name=""):
 def sign_out():
     anvil.users.logout()
     legal.signed_out()
+    hl.set_client(None)
     state.set_me(None)

@@ -34,7 +34,7 @@ class Carousel(CarouselTemplate):
         state.set_attr(self.back_link, "href", router.href("studio", self.post["id"]))
         self.handle_box.text = self.car.get("handle") or ""
         state.set_control_attr(self.handle_box, "maxlength", 60)
-        state.set_control_attr(self.handle_box, "placeholder", (state.me() or {}).get("name") or "")
+        state.set_control_attr(self.handle_box, "placeholder", hl.author().get("name") or "")
         self.themes_panel.add_event_handler("x-seg", self._theme)
         self.draw()
 
@@ -66,7 +66,7 @@ class Carousel(CarouselTemplate):
         if not slides:
             return
         self.cur = max(0, min(self.cur, len(slides) - 1))
-        name = self.car.get("handle") or (state.me() or {}).get("name") or ""
+        name = self.car.get("handle") or hl.author().get("name") or ""
         window.HLC.render(self.dom_nodes["canvas"], json.dumps(slides[self.cur]), self.cur, len(slides), self.car.get("theme") or "navy", name)
         self.dom_nodes["pos"].textContent = "%d / %d" % (self.cur + 1, len(slides))
         for it in self.slides_panel.items or []:
@@ -164,7 +164,7 @@ class Carousel(CarouselTemplate):
     def pdf_button_click(self, **event_args):
         self.pdf_button.enabled = False
         try:
-            f = window.HLC.pdf(json.dumps(self.post), json.dumps(self.car), (state.me() or {}).get("name") or "")
+            f = window.HLC.pdf(json.dumps(self.post), json.dumps(self.car), hl.author().get("name") or "")
             window.HLC.download(f)
             state.toast("PDF downloaded. Upload it as a document on LinkedIn.", "ok")
         except Exception:

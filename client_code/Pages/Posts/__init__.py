@@ -1,7 +1,7 @@
 from anvil import *
 
 from ._anvil_designer import PostsTemplate
-from ... import hl, router, state
+from ... import hl, lifetime, router, state
 
 
 class Posts(PostsTemplate):
@@ -35,8 +35,10 @@ class Posts(PostsTemplate):
         posted = sorted([p for p in lst if p["status"] == "posted"], key=lambda p: -hl.time_ms(p.get("posted_at")))
         cols = [(drafts[:100], self.draft_panel, self.e_draft, "n_draft"), (sched[:100], self.sched_panel, self.e_sched, "n_sched"),
                 (posted[:40], self.posted_panel, self.e_posted, "n_posted")]
+        reviews = ws.get("reviews") or {}
         for items, panel, empty, count in cols:
-            panel.items = [{"post": p, "pillar": hl.pillar(ws, p.get("pillar"))} for p in items]
+            panel.items = [{"post": p, "pillar": hl.pillar(ws, p.get("pillar")),
+                            "review": reviews.get(p["id"]) if p["status"] != "posted" else None} for p in items]
             empty.visible = not items
         self.dom_nodes["n_draft"].textContent = str(len(drafts))
         self.dom_nodes["n_sched"].textContent = str(len(sched))
@@ -49,6 +51,15 @@ class Posts(PostsTemplate):
         k = state.focus_key()
         self.draw()
         state.refocus(self.pillar_panel, k)
+
+    @handle("ask_button", "click")
+    def ask_button_click(self, **event_args):
+        if not lifetime.gate("Approval links"):
+            return
+        from ...Dialogs.AskApproval import AskApproval
+        if alert(AskApproval(ws=self.ws), buttons=[], role="app-dialog"):
+            self.ws = hl.load() or self.ws
+            self.draw()
 
     @handle("search_box", "change")
     def search_box_change(self, **event_args):

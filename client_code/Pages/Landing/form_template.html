@@ -6,7 +6,7 @@
           <div class="lp-top">
             <div><h1>Write posts people <em>finish reading</em>.</h1></div>
             <div>
-              <p class="lp-lead">Hookline is a free LinkedIn writing studio for posts in your own voice: a hook that survives the “see more” fold, checks that catch what readers skip, a calm calendar and honest analytics. No extension. Nothing posts without you.</p>
+              <p class="lp-lead">A free LinkedIn writing studio for your own voice. See where “see more” cuts you off, fix what readers skip, and learn from your own numbers.</p>
               <div class="lp-cta" anvil:name="guest_cta">
                 <a class="ui-btn primary lg" href="#auth/signup">Start writing, free <i class="ic ic-arrow"></i></a>
                 <a class="ui-btn lg" href="#auth">I have an account</a>
@@ -14,14 +14,16 @@
               <div class="lp-cta" anvil:name="member_cta">
                 <a class="ui-btn primary lg" href="#studio">Open the studio <i class="ic ic-arrow"></i></a>
               </div>
-              <div class="lp-proof">
-                <span><i class="ic ic-check"></i>No paid plan</span>
-                <span><i class="ic ic-check"></i>No browser extension</span>
-                <span><i class="ic ic-check"></i>You press Post. Always.</span>
-              </div>
             </div>
           </div>
+          <anvil-component type="Hookline.Components.Landscape" name="land"></anvil-component>
+          <p class="lp-cap">Five months of posts. Every hill is one post, as tall as the views it got. Yours is drawn from LinkedIn's own export.</p>
+        </div>
+      </section>
 
+      <section class="lp-section lp-try">
+        <div class="ui-wrap">
+          <div class="lp-left"><h2>Try it on a post you're stuck on</h2><p>Type on the left. The cut and the check follow. Or use the <a href="/linkedin-hook-checker">hook checker page</a>, no account needed.</p></div>
           <div class="lp-studio">
             <div class="lp-pane">
               <h2 class="lp-pane-h">1 · Write <span>your words</span></h2>
@@ -51,58 +53,61 @@
         </div>
       </section>
 
-      <section class="lp-section" id="how">
+      <section class="lp-section nd-tint" id="how">
         <div class="ui-wrap">
-          <div class="lp-head"><h2>How it works</h2><p>From a stray thought to a post you're proud of.</p></div>
-          <div class="lp-steps">
-            <div class="ui-card lp-step"><h3>Catch the idea</h3><p class="muted">Answer one guided question about your week, or jot a line in the idea bank. Your experience is the one thing nobody can copy.</p></div>
-            <div class="ui-card lp-step"><h3>Write it well</h3><p class="muted">The hook lab, a live preview cut where LinkedIn cuts it, and a post check for readability, links, hashtags and AI-sounding phrases.</p></div>
-            <div class="ui-card lp-step"><h3>Post and learn</h3><p class="muted">Post with one official click (or copy and open LinkedIn), then import LinkedIn's own analytics export to see what works for you.</p></div>
-          </div>
+          <div class="lp-left"><h2>From a stray thought to a post you're proud of</h2></div>
+          <ol class="lp-path">
+            <li><h3>Catch it</h3><p>Answer one question about your week. Your moments are the part nobody can copy.</p></li>
+            <li><h3>Write it</h3><p>Hook lab, live preview, and a check that also tells you when a draft stops sounding like you.</p></li>
+            <li><h3>Post it yourself</h3><p>A reminder at the time you chose, then one official click or a copy and paste.</p></li>
+            <li><h3>Write the best ones again</h3><p>Hookline finds old posts that beat your usual and shows how much of the rewrite is still the old text.</p></li>
+          </ol>
         </div>
       </section>
 
       <section class="lp-section">
         <div class="ui-wrap">
-          <div class="lp-head"><h2>Everything you need, nothing that risks your account</h2></div>
-          <div class="lp-feats">
-            <div class="lp-feature"><i class="ic ic-hook"></i><h3>Hook lab</h3><p>20 proven hook shapes, scored, and previewed at the phone fold, so your first line lands.</p></div>
-            <div class="lp-feature"><i class="ic ic-check"></i><h3>Post check</h3><p>Reading level, long paragraphs, links in the body, hashtag walls, engagement bait, AI clichés and fake-bold Unicode, with one-click fixes.</p></div>
-            <div class="lp-feature"><i class="ic ic-feather"></i><h3>Your voice</h3><p>Paste your best posts: Hookline measures your style, and with AI it writes a voice card so drafts sound like you.</p></div>
-            <div class="lp-feature"><i class="ic ic-calendar"></i><h3>Calm calendar</h3><p>Drag drafts onto days, see your weekly rhythm and pillar mix. Reminders when it's time: it never posts by itself.</p></div>
-            <div class="lp-feature"><i class="ic ic-chart"></i><h3>Honest insights</h3><p>Import LinkedIn's own analytics file: views over time, best formats, pillars and days, top hooks. No scraping.</p></div>
-            <div class="lp-feature"><i class="ic ic-slides"></i><h3>Carousel maker</h3><p>Turn a post into a PDF carousel in four themes, ready to upload as a document post.</p></div>
-            <div class="lp-feature"><i class="ic ic-bulb"></i><h3>Idea bank</h3><p>Guided questions by kind (stories, lessons, opinions, how-tos, numbers) turn your week into ideas.</p></div>
-            <div class="lp-feature"><i class="ic ic-comment"></i><h3>Comment helper</h3><p>Three thoughtful drafts for someone else's post. You edit and post it yourself.</p></div>
-            <div class="lp-feature"><i class="ic ic-sparkle"></i><h3>AI with your own key</h3><p>Bring a Claude API key and get drafts, rewrites and hooks for cents. It stays in your browser. No key? Everything else still works.</p></div>
+          <div class="lp-left"><h2>What's in the studio</h2></div>
+          <div class="lp-list">
+            <div class="lp-row"><i class="ic ic-hook"></i><h3>Hook lab</h3><p>20 opening shapes, scored and cut at the phone fold.</p></div>
+            <div class="lp-row"><i class="ic ic-feather"></i><h3>Sounds like you</h3><p>Paste past posts and every draft is compared with how you really write.</p></div>
+            <div class="lp-row"><i class="ic ic-recycle"></i><h3>Write it fresh</h3><p>An old winner beside a blank page, four new angles, and a meter for copied words.</p></div>
+            <div class="lp-row"><i class="ic ic-calendar"></i><h3>Calm calendar</h3><p>A weekly rhythm, a topic mix and reminders. Miss a week and nothing breaks.</p></div>
+            <div class="lp-row"><i class="ic ic-slides"></i><h3>Carousels</h3><p>Turn a post into a PDF in four themes.</p></div>
+            <div class="lp-row"><i class="ic ic-chart"></i><h3>Your landscape</h3><p>Views, engagement or comments, by topic and over time. Click a hill to open the post.</p></div>
+            <div class="lp-row"><i class="ic ic-dice"></i><h3>Pattern or luck?</h3><p>Shuffles your real numbers to show which habits hold up and which are chance.</p></div>
+            <div class="lp-row"><i class="ic ic-link"></i><h3>Approval links</h3><p>Someone reads your drafts on a private page and approves them or says what to change.</p></div>
+            <div class="lp-row"><i class="ic ic-users"></i><h3>People you write for</h3><p>A separate voice, calendar and landscape for each client.</p></div>
+            <div class="lp-row"><i class="ic ic-sparkle"></i><h3>AI with your own key</h3><p>Optional. The key stays in your browser and requests go straight to Anthropic.</p></div>
           </div>
+          <p class="small muted" anvil:dom-node="price_line"></p>
+        </div>
+      </section>
+
+      <section class="lp-section nd-tint">
+        <div class="ui-wrap nd-split lp-never">
+          <div class="lp-left"><h2>What Hookline will never do</h2><p>These shortcuts get accounts restricted, or make you sound like everyone else.</p></div>
+          <ul>
+            <li>Scrape LinkedIn or read your feed</li>
+            <li>Post on a timer</li>
+            <li>Comment or message for you</li>
+            <li>Hand you other people's viral posts</li>
+            <li>Ask for your LinkedIn password</li>
+            <li>Sell your data or show ads</li>
+          </ul>
         </div>
       </section>
 
       <section class="lp-section">
         <div class="ui-wrap">
-          <div class="lp-head"><h2>What Hookline will never do</h2><p>The shortcuts that get LinkedIn accounts restricted, or make your writing sound like everyone else's.</p></div>
-          <div class="lp-not">
-            <div><i class="ic ic-x"></i><span>Scrape LinkedIn<small>no extension reading your feed</small></span></div>
-            <div><i class="ic ic-x"></i><span>Post on a timer<small>you press the button, every time</small></span></div>
-            <div><i class="ic ic-x"></i><span>Comment or DM for you<small>automated comments are shown less</small></span></div>
-            <div><i class="ic ic-x"></i><span>Hand you viral templates<small>your stories, not someone else's</small></span></div>
-            <div><i class="ic ic-x"></i><span>Store your LinkedIn password<small>official sign-in only</small></span></div>
-            <div><i class="ic ic-x"></i><span>Sell your data or show ads<small>no ads, no trackers</small></span></div>
-          </div>
-        </div>
-      </section>
-
-      <section class="lp-section">
-        <div class="ui-wrap">
-          <div class="lp-head"><h2>Questions</h2></div>
+          <div class="lp-left"><h2>Questions</h2></div>
           <div class="lp-faq">
-            <details><summary>Is it really free?</summary><p>Yes, every feature. The AI is optional and runs on your own Anthropic key, so you pay Anthropic directly, usually well under a cent per post. That's how Hookline stays free for everyone.</p></details>
-            <details><summary>Will this get my LinkedIn account restricted?</summary><p>Hookline uses only LinkedIn's official API, and only when you press Post now. No browser extension, no stored LinkedIn password, no scraping, no auto-comments or auto-DMs: the things LinkedIn's User Agreement forbids.</p></details>
+            <details><summary>Is it really free?</summary><p anvil:dom-node="free_text"></p></details>
+            <details><summary>Will this get my LinkedIn account restricted?</summary><p>Hookline uses only LinkedIn's official API, and only when you press Post now. No extension, no stored password, no scraping, no automatic comments or messages: the things LinkedIn's User Agreement forbids.</p></details>
             <details><summary>Can it post on a schedule?</summary><p>It reminds you at the time you pick, and you post with one click. LinkedIn's API terms don't allow tools to automate posting, so Hookline doesn't.</p></details>
-            <details><summary>Where do the analytics come from?</summary><p>From you: LinkedIn lets you export your own analytics as a spreadsheet. Drop it into Insights, or log a post's numbers by hand.</p></details>
+            <details><summary>Where do the numbers come from?</summary><p>From you. LinkedIn lets you export your own analytics as a spreadsheet, and a copy of your past posts. Drop them into Insights, or log a post's numbers by hand.</p></details>
             <details><summary>Does it write in French?</summary><p>The AI writes in whatever language you set in your voice. The post checks (reading level, clichés) are tuned for English for now.</p></details>
-            <details><summary>Where is my key stored?</summary><p>Only in your browser. Requests go straight from your browser to Anthropic; Hookline's server never sees the key or your AI prompts.</p></details>
+            <details><summary>Where is my key stored?</summary><p>Only in your browser. Requests go straight from there to Anthropic. Hookline's server never sees the key or your AI prompts.</p></details>
           </div>
         </div>
       </section>

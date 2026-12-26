@@ -59,7 +59,7 @@ def month_data(ws, year, month):
     if current and r["streak"] >= 2:
         extra.append("%d-week rhythm" % r["streak"])
     return {
-        "empty": False, "label": label, "name": (state.me() or {}).get("name") or "", "site": SITE,
+        "empty": False, "label": label, "name": hl.author().get("name") or "", "site": SITE,
         "count": len(posts), "weeks": weeks, "on": on, "views": views, "talk": talk,
         "stats": [[str(len(posts)), "posts published"],
                   ["%d/%d" % (on, weeks) if weeks else "–", "weeks on target"],
