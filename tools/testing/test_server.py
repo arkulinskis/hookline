@@ -345,6 +345,18 @@ st = call("get_workspace", acme["id"])["reviews"][cp["id"]]
 assert st["state"] == "approved" and not st["stale"]
 ok(call("save_post", dict(cp, text="Changed after the yes")))
 assert call("get_workspace", acme["id"])["reviews"][cp["id"]]["stale"], "an approval only counts for the text that was read"
+# reminders follow the client workspace's own switch, not the writer's
+as_user(bob)
+soon = {"text": "Client post due", "status": "scheduled", "scheduled_at": (now + dt.timedelta(minutes=2)).isoformat()}
+ok(call("save_profile", None, None, None, False, None, acme["id"]))
+one = ok(call("save_post", dict(soon), acme["id"]))["post"]
+anvil.email.OUTBOX[:] = []
+assert anvil.server.launch_background_task("send_reminders").get_return_value() == 0 and not anvil.email.OUTBOX
+ok(call("save_profile", None, None, None, True, None, acme["id"]))
+two = ok(call("save_post", dict(soon), acme["id"]))["post"]
+assert anvil.server.launch_background_task("send_reminders").get_return_value() == 1 and acme["name"] in anvil.email.OUTBOX[0]["subject"]
+for x in (one, two):
+    ok(call("delete_post", x["id"]))
 # a correction becomes a standing rule of that client's voice, and only of theirs
 rl = ok(call("keep_rule", "Say pallets, never units", acme["id"]))["profile"]["voice"]["rules"]
 assert rl == ["Say pallets, never units"]

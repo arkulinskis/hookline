@@ -1161,7 +1161,7 @@ html.ui-dark .land-key i, html.ui-dark .land-meta i { filter: brightness(1.25); 
 .rw-one { display: grid; gap: 4px; align-content: start; } .rw-one a { color: var(--c-ink); font-weight: 600; text-decoration: none; overflow-wrap: anywhere; } .rw-one a:hover { text-decoration: underline; }
 .rw-bar { height: 10px; border-radius: 10px; background: var(--c-surface-2); overflow: hidden; } .rw-bar i { display: block; height: 100%; background: var(--c-gold); } .rw-one.old .rw-bar i { background: var(--c-brand); }
 @media (max-width: 640px) { .rw-row { grid-template-columns: minmax(0, 1fr); } }
-.st-more { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
+.st-acts-end { display: inline-flex; align-items: center; gap: 4px; margin-left: auto; }
 .st-rules { margin-top: 14px; } .st-rules summary { cursor: pointer; font-weight: 600; } .st-rules ul { margin: 6px 0 0; padding-left: 20px; } .st-rules li { margin: 4px 0; overflow-wrap: anywhere; }
 .cw-next.todo { color: var(--c-warn) !important; font-weight: 600; }
 /* voice, profile: sections instead of boxes */

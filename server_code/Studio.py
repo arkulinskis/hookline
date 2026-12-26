@@ -401,7 +401,8 @@ def send_reminders():
         if when is None or when > now + dt.timedelta(minutes=5) or r["is_demo"]:
             continue
         r["reminded"] = True
-        p = app_tables.profiles.get(user=r["owner"])
+        # each client workspace has its own switch
+        p = r["client"] if r["client"] is not None else app_tables.profiles.get(user=r["owner"])
         if p is not None and p["reminders"] is False:
             continue
         first = (r["text"] or "").strip().split("\n")[0][:120]
