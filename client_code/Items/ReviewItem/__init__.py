@@ -54,7 +54,9 @@ class ReviewItem(ReviewItemTemplate):
     @handle("change_button", "click")
     def change_button_click(self, **event_args):
         if len((self.note_box.text or "").strip()) < 2:
-            state.toast("Say in a few words what should change.", "error")
+            self.state_label.text = "What should change? One line is enough, then send it."
+            self.state_label.visible = True
+            self.change_button.text = "Send the changes"
             self.note_box.focus()
             return
         self._send("changes")

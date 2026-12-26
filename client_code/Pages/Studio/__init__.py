@@ -3,7 +3,7 @@ import re
 from anvil import *
 import anvil.js
 import anvil.server
-from anvil.js import document, window
+from anvil.js import window
 
 from ._anvil_designer import StudioTemplate
 from ... import hl, router, state
@@ -293,7 +293,7 @@ class Studio(StudioTemplate):
         ul = self.dom_nodes["rules_list"]
         ul.textContent = ""
         for r in rules:
-            li = document.createElement("li")
+            li = window.document.createElement("li")
             li.textContent = r
             ul.appendChild(li)
 
