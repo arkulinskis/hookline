@@ -361,7 +361,7 @@ def keep_rule(rule, client_id=None):
 
 # ------------------------------------------------------------------------------------------- examples
 @anvil.server.callable(require_user=True)
-def add_examples(client_id=None):
+def add_examples(client_id=None, offset=0):
     """Fill your workspace with example past posts and analytics (flagged, removable) to explore Insights."""
     me = C.require_user()
     client = Clients.scope(me, client_id)
@@ -369,7 +369,7 @@ def add_examples(client_id=None):
         return C.fail(Clients.GONE)
     if len(app_tables.posts.search(owner=me, client=client, is_demo=True)):  # a SearchIterator is always truthy: count it
         return C.ok(added=0)
-    return C.ok(added=DemoData.examples_for(me, client=client))
+    return C.ok(added=DemoData.examples_for(me, client=client, offset=offset if isinstance(offset, int) and abs(offset) <= 900 else 0))
 
 
 @anvil.server.callable(require_user=True)

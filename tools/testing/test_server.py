@@ -288,7 +288,9 @@ ok(call("li_disconnect"))
 
 # ---------------------------------------------------------------------------------- examples in your own workspace
 n_before = len(call("get_workspace")["posts"])
-assert ok(call("add_examples"))["added"] == 26
+assert ok(call("add_examples", None, 300))["added"] == 26
+hrs = {(p["posted_at"] - dt.timedelta(minutes=300)).hour for p in T.posts.search(is_demo=True) if p["posted_at"]}
+assert hrs <= {8, 9, 12, 17}, hrs   # example posts go out in the member's own day, not at 3 in the morning
 wsx = call("get_workspace")
 assert wsx["has_examples"] and len(wsx["posts"]) == n_before + 26 and wsx["analytics"]["example"]
 assert ok(call("add_examples"))["added"] == 0, "examples load once"

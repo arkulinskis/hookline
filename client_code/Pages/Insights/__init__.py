@@ -189,7 +189,7 @@ class Insights(InsightsTemplate):
 
     @handle("examples_button", "click")
     def examples_button_click(self, **event_args):
-        if state.call("add_examples", hl.client_id()):
+        if state.call("add_examples", hl.client_id(), int(window.Date().getTimezoneOffset())):
             state.toast("Example posts loaded", "ok")
             self.reload()
 

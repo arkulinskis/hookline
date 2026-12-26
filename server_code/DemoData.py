@@ -57,15 +57,17 @@ def ensure_loaded():
         load()
 
 
-def examples_for(user, seed=11, client=None):
-    """24 posted examples over the last five months, 2 scheduled ones, ideas and an analytics export. Returns the post count."""
+def examples_for(user, seed=11, client=None, offset=0):
+    """offset = the browser's minutes from UTC, so 8:30 is 8:30 on the member's own clock.
+    24 posted examples over the last five months, 2 scheduled ones, ideas and an analytics export. Returns the post count."""
     rnd = random.Random(seed)
     now = C.now()
+    away = dt.timedelta(minutes=offset)
     rows, top = [], []
     days = sorted(rnd.sample(range(3, 150), len(EXAMPLES)), reverse=True)
     for i, (pillar, fmt, text, comment, base) in enumerate(EXAMPLES):
-        when = (now - dt.timedelta(days=days[i])).replace(hour=rnd.choice([8, 8, 9, 12, 17]), minute=rnd.choice([0, 15, 30]),
-                                                          second=0, microsecond=0)
+        when = (now - away - dt.timedelta(days=days[i])).replace(hour=rnd.choice([8, 8, 9, 12, 17]), minute=rnd.choice([0, 15, 30]),
+                                                          second=0, microsecond=0) + away
         imp = int(base * rnd.uniform(0.85, 1.15))
         rate = {"carousel": 0.045, "poll": 0.05, "text": 0.034, "image": 0.03, "video": 0.026, "article": 0.012}[fmt] * rnd.uniform(0.8, 1.2)
         reactions = int(imp * rate * 0.78)
@@ -76,12 +78,12 @@ def examples_for(user, seed=11, client=None):
                          posted_at=when, url=url, li_urn="", metrics={"impressions": imp, "reactions": reactions, "comments": comments,
                                                                       "reposts": reposts, "engagements": reactions + comments + reposts},
                          carousel=None, notes="Example post (fictional).", reminded=True, created=when, updated=when, is_demo=True))
-        top.append({"url": url, "date": when.date().isoformat(), "impressions": imp, "engagements": reactions + comments + reposts})
+        top.append({"url": url, "date": (when - away).date().isoformat(), "impressions": imp, "engagements": reactions + comments + reposts})
     upcoming = [("Three questions I ask before every redesign.\n\n1. What will people do differently?\n2. How will we know?\n"
                  "3. What are we not changing?\n\nThe third one saves the most money.", 2, "expertise"),
                 ("A confession: I still get nervous before every client presentation.\n\nHere's the ritual that helps.", 5, "story")]
     for txt, d, pillar in upcoming:
-        when = (now + dt.timedelta(days=d)).replace(hour=8, minute=30, second=0, microsecond=0)
+        when = (now - away + dt.timedelta(days=d)).replace(hour=8, minute=30, second=0, microsecond=0) + away
         rows.append(dict(owner=user, client=client, source_id="", text=txt, first_comment="", pillar=pillar, format="text", status="scheduled", scheduled_at=when,
                          posted_at=None, url="", li_urn="", metrics={}, carousel=None, notes="Example post (fictional).",
                          reminded=False, created=now, updated=now, is_demo=True))
