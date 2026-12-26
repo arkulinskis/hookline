@@ -130,7 +130,7 @@ class Studio(StudioTemplate):
             s = c["score"]
             self.score_title.text = "Ready to go" if s >= 80 else "Nearly there" if s >= 55 else "Needs work"
             todo = len([i for i in c["items"] if i["level"] != "good"])
-            self.score_text.text = "%s. This rates the writing. It can't predict reach." % state.plural(todo, "suggestion")
+            self.score_text.text = "%s This rates the writing. It can't predict reach." % (state.plural(todo, "suggestion") + "." if todo else "Nothing to fix.")
             self.checks_panel.items = c["items"]
         else:
             self.score_title.text = "Post check"

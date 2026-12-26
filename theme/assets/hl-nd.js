@@ -66,7 +66,7 @@
       var pos = geo.attributes.position, count = pos.count, from = new Float32Array(count), to = new Float32Array(count), col = new Float32Array(count * 3);
       geo.setAttribute('color', new T.BufferAttribute(col, 3));
       var laneCol = d.lanes.map(function (l) { return new T.Color(l.color); });
-      if (dark) laneCol.forEach(function (c) { var q = {}; c.getHSL(q); c.setHSL(q.h, Math.min(0.75, q.s + 0.05), Math.max(0.52, q.l)); });
+      laneCol.forEach(function (c) { var q = {}; c.getHSL(q); c.setHSL(q.h, Math.min(0.75, q.s + 0.05), Math.max(dark ? 0.52 : 0.15, q.l)); });
       var tops = [], step = 1, uni = { uStep: { value: 1 }, uGold: { value: gold }, uRise: { value: 1 }, uLine: { value: dark ? 0.75 : 0.85 } };
       function shape() {
         var max = peak(d); step = nice(max); uni.uStep.value = max ? TOP * step / max : 99;
@@ -158,8 +158,8 @@
           if (best && onPick) onPick(best.p.i);
         },
         resize: function (w, hh) {
-          var a = w / hh, cam = ctx.camera, dist = Math.max((W / 2 + 0.75) / (a * 0.268) + D * 0.42 + 1, 6.4 / 0.268 * 0.62);
-          cam.position.set(0, dist * 0.5, dist * 0.87); cam.lookAt(0, 0.85, 0.2); cam.updateProjectionMatrix();
+          var a = w / hh, cam = ctx.camera, dist = Math.max((W / 2 + 0.75) / (a * 0.268) + D * 0.42 + 2.2, 6.4 / 0.268 * 0.62);
+          cam.position.set(0, dist * 0.5, dist * 0.87); cam.lookAt(0, 0.15, 0.2); cam.updateProjectionMatrix();
         },
         dispose: function () { texs.forEach(function (t) { t.dispose(); }); }
       };

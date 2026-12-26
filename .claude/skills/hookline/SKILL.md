@@ -23,7 +23,12 @@ calls what, so changes don't need a re-read of the code. Regenerate it after eve
   `data-models`, `server-code`, `client-modules`, `anvil-yaml` (APP_MAKER/ANVIL_NOTES.md, "Native Anvil Forms").
 - **README.md** lists every feature. Keep it up to date.
 
-**What the user wants:** free for everyone; AI via users' own keys. Design: **calm premium**: bg #f5f7fa / dark #0b1220, navy brand #1e3a5f (dark #8fb3e0), gold #c9a227 for fills and #b8901a for gold text on light, DM Serif Display headings (weight 400), DM Sans body, 14px radius, soft long shadows, glassy hero card. Icon: gold fishing hook on navy. Claude assumes details and builds; Claude deploys. Mobile-first: every page must fit 390px.
+**Workspaces (New Dawn, 2026-12):** `posts`, `ideas` and `imports` rows have a `client` column (None = the member's own). The browser
+keeps the open workspace per tab (`hl.client_id()`, sessionStorage) and passes it to every workspace call; the server resolves
+it with `Clients.scope`. A new server function that lists or creates posts must take and check `client_id` too, or clients mix.
+Drafts started from an old post carry `source_id`. New member pages: add sample data in `tools/ui/seed.js`.
+
+**What the user wants:** writing free for everyone, $49 once for work with clients; AI via users' own keys. Design: **calm premium**: bg #f5f7fa / dark #0b1220, navy brand #1e3a5f (dark #8fb3e0), gold #c9a227 for fills and #b8901a for gold text on light, DM Serif Display headings (weight 400), DM Sans body, 14px radius, soft long shadows, glassy hero card. Icon: gold fishing hook on navy. Claude assumes details and builds; Claude deploys. Mobile-first: every page must fit 390px.
 
 ## Workflow for any change
 

@@ -33,10 +33,20 @@ optional and runs on each user's own Anthropic API key, straight from their brow
   1080x1350 card of the month (posts, weeks on target, views, best opener, top pillar) to download as PNG, with a caption.
 - **Ideas** (`#ideas`): quick capture, guided questions by kind (story, lesson, opinion, how-to, behind the scenes,
   numbers), AI suggestions from your pillars and top posts, "Draft it" (AI or a structure) into the studio.
-- **Insights** (`#insights`): import LinkedIn's analytics export (XLSX/CSV, parsed in the browser with SheetJS; only a
-  summary is saved; posts matched by activity id), KPIs, impressions over time with post-day markers and a hover
-  tooltip, "what's working" findings (format, pillar, hook length, links, questions, weekday), averages by format,
-  pillar, weekday, top posts, audience; load/remove 24 example posts.
+- **Insights** (`#insights`): **your posts as a landscape** (3D, `theme/assets/hl-nd.js`): one hill per post, height = views,
+  engagement rate or comments (from zero), colour = topic, left to right = time; click a hill (or Previous / Next) to open
+  the post or write it fresh; a labelled fictional example until there are numbers. Import LinkedIn's analytics export
+  (XLSX/CSV, read in the browser; posts matched by link, else by a day with one post) and **past posts from LinkedIn's own
+  data archive** (Shares.csv); sort past posts into topics; what stands out (middle post of each group, at least 3 a side,
+  gaps of 20% or more); **Pattern or luck?** (a shuffle test on the server, `LuckCheck.py`); views by format, topic, weekday;
+  views over time; top posts; audience; load/remove 24 example posts.
+- **Worth writing again** (Ideas, Insights): your posts at least 60 days old with 1.25 times your usual views. **Write it
+  fresh** opens a blank draft with the original beside it, four angles, and a meter for how much is still the old text; after
+  posting, old against new.
+- **People you write for** (`#clients`): a workspace per client (voice, topics, ideas, posts, numbers, reminders). A band says
+  who you're writing as. Client posts are copied and handed over: the server refuses to publish them on your LinkedIn.
+- **Approval links** (Posts, "Ask someone to approve"): a private page `#review/<token>` where someone without an account
+  approves each draft or says what to change. An answer to a text that changed meanwhile is refused and the new text shown.
 - **Lab** (`#lab/...`): hooks (scored, previewed at the phone fold), repurpose (AI angles, or the strongest sentences
   without a key), comment helper (AI drafts or 5 frameworks; you post it), Unicode clean-up.
 - **Carousel** (`#carousel/<post id>`): slides from the post (or AI), 4 themes, 1080x1350 canvas, PDF via jsPDF.
@@ -44,13 +54,18 @@ optional and runs on each user's own Anthropic API key, straight from their brow
   PDF in the browser, uploads it, and publishes a document post through LinkedIn's official Documents + Posts APIs.
 - **Voice & settings** (`#voice/...`): about, audience, language, pasted past posts → style statistics and an AI
   voice card, banned words, tone; pillars with target mix, posts per week, reminder emails; AI key + model (Claude
-  Opus 5.5 default, Sonnet 5.5, Haiku 5.5; key kept in this browser only; test button); LinkedIn connect/disconnect
+  Opus 5.6 default, Sonnet 5.6, Opus 5.5 for organisations with zero data retention, Haiku 5.5; key kept in this browser only; test button); LinkedIn connect/disconnect
   with the 60-day countdown.
 
 **Never:** scraping, a browser extension, auto-posting on a timer, auto-comments/DMs, viral-post libraries, storing a
 LinkedIn password.
 
-**For everyone:** a landing page with a live fold tester, sign-up with email and password or Google, a feedback form ("Send
+**One-time payment** (off until the App Secret `stripe_secret_key` exists; until then everything is free): $49 once for client
+workspaces, approval links and the luck check. The server checks it (`Lifetime.unlocked`). Words and price:
+`server_code/lifetime_config.py`. Admin, Overview, "Lifetime sales" lists purchases.
+
+**For everyone:** `/linkedin-hook-checker` (plain HTML page for search engines, `server_code/HookChecker.py`, no account needed), a
+landing page with the example landscape and a live fold tester, sign-up with email and password or Google, a feedback form ("Send
 feedback" in the footer and menu), and the Privacy & Terms page (footer link, `#legal`).
 
 **For admins** (`#admin`; your admin email (App Secret `admin_emails`) becomes an admin on first sign-in):
