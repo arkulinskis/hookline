@@ -54,6 +54,11 @@
           <anvil-component type="TextBox" name="banned_box" prop:placeholder="synergy, ninja, crushing it"></anvil-component>
         </div>
         <div class="ui-card">
+          <h2 class="vc-h">Rules to keep</h2>
+          <p class="muted small">Corrections you don't want to hear twice. They show next to every draft and the AI follows them. One per line.</p>
+          <anvil-component type="TextArea" name="rules_box" prop:placeholder="Say warehouse, never facility"></anvil-component>
+        </div>
+        <div class="ui-card">
           <h2 class="vc-h">Tone</h2>
           <div class="vc-range"><span>Casual</span><input type="range" min="0" max="100" step="5" anvil:dom-node="tone_formal" aria-label="Casual to Formal"><span class="vc-r">Formal</span></div>
           <div class="vc-range"><span>Serious</span><input type="range" min="0" max="100" step="5" anvil:dom-node="tone_playful" aria-label="Serious to Playful"><span class="vc-r">Playful</span></div>

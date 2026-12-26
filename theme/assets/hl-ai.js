@@ -120,6 +120,7 @@
       (card.traits || []).length ? 'Traits: ' + card.traits.join('; ') : '', (card['do'] || []).length ? 'They do: ' + card['do'].join('; ') : '',
       (card.dont || []).length ? 'They avoid: ' + card.dont.join('; ') : '',
       (v.banned || []).length ? 'Never use these words or phrases: ' + v.banned.join(', ') + '.' : '',
+      (v.rules || []).length ? 'Standing rules from feedback on earlier drafts, follow all of them: ' + v.rules.map(function (r) { return '"' + r + '"'; }).join('; ') : '',
       v.language && v.language !== 'English' ? 'Write in ' + v.language + '.' : '',
       'LinkedIn craft rules:',
       '- The first line is the hook. Keep it under 140 characters, concrete and specific, then a blank line.',

@@ -54,6 +54,9 @@ class Voice(VoiceTemplate):
         self.audience_box.text = v.get("audience") or ""
         self.language_box.text = v.get("language") or "English"
         self.banned_box.text = ", ".join(v["banned"])
+        self.rules_box.text = "\n".join(v.get("rules") or [])
+        state.set_control_attr(self.rules_box, "rows", 4)
+        state.set_control_attr(self.rules_box, "aria-label", "Rules to keep, one per line")
         for t in TONES:
             val = v["tone"].get(t)
             hl.loose(self.dom_nodes)["tone_" + t].value = str(50 if val is None else val)
@@ -93,6 +96,7 @@ class Voice(VoiceTemplate):
         v["audience"] = self.audience_box.text or ""
         v["language"] = self.language_box.text or ""
         v["banned"] = [x.strip() for x in (self.banned_box.text or "").split(",") if x.strip()]
+        v["rules"] = [x.strip() for x in (self.rules_box.text or "").split("\n") if x.strip()]
         v["tone"] = {t: int(float(hl.loose(self.dom_nodes)["tone_" + t].value)) for t in TONES}
 
     @handle("add_sample_button", "click")

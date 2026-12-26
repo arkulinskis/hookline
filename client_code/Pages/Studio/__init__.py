@@ -3,7 +3,7 @@ import re
 from anvil import *
 import anvil.js
 import anvil.server
-from anvil.js import window
+from anvil.js import document, window
 
 from ._anvil_designer import StudioTemplate
 from ... import hl, router, state
@@ -72,6 +72,8 @@ class Studio(StudioTemplate):
         self.review_bar.visible = bool(said)
         if said:
             self.review_label.text = said[1] + ((": “%s”" % rv["note"]) if rv.get("note") else ".")
+        self.rule_button.visible = rv.get("state") == "changes" and bool(rv.get("note"))
+        self._draw_rules()
         src = next((x for x in ws["posts"] if x["id"] == p.get("source_id")), None) if p.get("source_id") else None
         self.original.draw(src, p)
         self.page_title.text = "Edit your post" if p.get("id") else "Write a post"
@@ -284,6 +286,26 @@ class Studio(StudioTemplate):
         result = alert(AiWrite(text=self.post.get("text") or "", source=source), buttons=[], role=["app-dialog", "wide"], large=True)
         if result:
             self.set_text(result, True)
+
+    def _draw_rules(self):
+        rules = ((self.ws.get("profile") or {}).get("voice") or {}).get("rules") or []
+        self.rules_part.visible = bool(rules)
+        ul = self.dom_nodes["rules_list"]
+        ul.textContent = ""
+        for r in rules:
+            li = document.createElement("li")
+            li.textContent = r
+            ul.appendChild(li)
+
+    @handle("rule_button", "click")
+    def rule_button_click(self, **event_args):
+        from ...Dialogs.KeepRule import KeepRule
+        rv = (self.ws.get("reviews") or {}).get(self.post.get("id")) or {}
+        prof = alert(KeepRule(note=rv.get("note") or "", who=(self.ws.get("client") or {}).get("name") or ""), buttons=[], role="app-dialog")
+        if prof:
+            self.ws["profile"] = prof
+            self._draw_rules()
+            state.toast("Kept. It shows next to every draft now.", "ok")
 
     @handle("stop_button", "click")
     def stop_button_click(self, **event_args):

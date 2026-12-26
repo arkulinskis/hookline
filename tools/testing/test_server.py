@@ -345,6 +345,14 @@ st = call("get_workspace", acme["id"])["reviews"][cp["id"]]
 assert st["state"] == "approved" and not st["stale"]
 ok(call("save_post", dict(cp, text="Changed after the yes")))
 assert call("get_workspace", acme["id"])["reviews"][cp["id"]]["stale"], "an approval only counts for the text that was read"
+# a correction becomes a standing rule of that client's voice, and only of theirs
+rl = ok(call("keep_rule", "Say pallets, never units", acme["id"]))["profile"]["voice"]["rules"]
+assert rl == ["Say pallets, never units"]
+assert ok(call("keep_rule", "say PALLETS, never units", acme["id"]))["profile"]["voice"]["rules"] == rl   # no doubles
+assert "rules" not in call("get_workspace")["profile"]["voice"] or not call("get_workspace")["profile"]["voice"]["rules"]
+bad(call("keep_rule", " ", acme["id"]))
+as_user(ana)
+bad(call("keep_rule", "Not mine to set", acme["id"]))
 as_user(None)
 r = ok(call("review_answer", tok["token"], it["id"], "approved", "", it["v"]))
 assert r["changed"] and r["item"]["text"] == "Changed after the yes"

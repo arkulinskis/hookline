@@ -19,7 +19,7 @@
 
       <div class="rv-bar" anvil:name="review_bar">
         <anvil-component type="Label" name="review_label" prop:role='["t"]'></anvil-component>
-        <span class="ui-spacer"></span><anvil-component type="Button" name="stop_button" prop:text="Stop sharing" prop:role='["btn", "btn-ghost", "btn-sm"]'></anvil-component>
+        <span class="ui-spacer"></span><anvil-component type="Button" name="rule_button" prop:text="Make it a rule" prop:role='["btn", "btn-sm"]'></anvil-component><anvil-component type="Button" name="stop_button" prop:text="Stop sharing" prop:role='["btn", "btn-ghost", "btn-sm"]'></anvil-component>
       </div>
       <anvil-component type="Hookline.Components.Original" name="original"></anvil-component>
 
@@ -98,6 +98,7 @@
             </div>
             <p class="small muted st-voice-note" anvil:name="voice_note">Paste 3 or more of your past posts in <a href="#voice/voice">Voice</a> and Hookline compares every draft with how you really write.</p>
             <anvil-component type="RepeatingPanel" name="voice_panel" prop:item_template="Hookline.Items.Check" prop:role='["hl-checks"]'></anvil-component>
+            <details class="st-rules" anvil:name="rules_part" open><summary anvil:dom-node="rules_head">Rules to keep</summary><ul anvil:dom-node="rules_list"></ul></details>
           </div>
         </aside>
       </div>

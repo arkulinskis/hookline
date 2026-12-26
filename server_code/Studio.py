@@ -46,6 +46,9 @@ def profile_for(user, create=True):
     return p
 
 
+MAX_RULES = 30   # standing rules in one voice
+
+
 def _profile(p):
     return {"voice": p["voice"] or {}, "pillars": p["pillars"] or [], "cadence": p["cadence"] or 3,
             "reminders": p["reminders"] is not False, "timezone": p["timezone"] or "", "updated": C.iso(p["updated"])}
@@ -300,6 +303,7 @@ def save_profile(voice=None, pillars=None, cadence=None, reminders=None, timezon
             "tone": {k: max(0, min(100, int(v))) for k, v in (voice.get("tone") or {}).items()
                      if k in ("formal", "playful", "bold", "warm") and isinstance(v, (int, float))},
             "language": C.text(voice.get("language"), 30) or "English",
+            "rules": _rules(voice.get("rules")),
         }
     if isinstance(pillars, list):
         clean, seen = [], set()
@@ -324,6 +328,34 @@ def save_profile(voice=None, pillars=None, cadence=None, reminders=None, timezon
     if timezone is not None:
         p["timezone"] = C.text(timezone, 60)
     p["updated"] = C.now()
+    return C.ok(profile=_profile(p))
+
+
+def _rules(lst):
+    out = []
+    for x in lst if isinstance(lst, list) else []:
+        x = C.text(x, 240) if isinstance(x, str) else ""
+        if x and x.lower() not in [y.lower() for y in out]:
+            out.append(x)
+    return out[:MAX_RULES]
+
+
+@anvil.server.callable(require_user=True)
+def keep_rule(rule, client_id=None):
+    """Add one standing rule to this workspace's voice ("Always say warehouse, never facility"), often from a reviewer's note."""
+    me = C.require_user()
+    client = Clients.scope(me, client_id)
+    if client is False:
+        return C.fail(Clients.GONE)
+    p = client if client is not None else profile_for(me)
+    if not isinstance(rule, str) or len(C.text(rule, 240)) < 3:
+        return C.fail("Write the rule first.")
+    voice = dict(p["voice"] or {})
+    have = _rules(voice.get("rules"))
+    if len(have) >= MAX_RULES:
+        return C.fail("That's %d rules already. Remove one in Voice first." % MAX_RULES)
+    voice["rules"] = _rules(have + [rule])
+    p.update(voice=voice, updated=C.now())
     return C.ok(profile=_profile(p))
 
 
