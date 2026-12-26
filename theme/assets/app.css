@@ -1153,7 +1153,8 @@ anvil-dropzone { display: contents; }
 .ps-card.example { border-top-style: dashed; }
 .ps-list, .anvil-role-ps-list > div { gap: 0; }
 .ps-cols { gap: 28px 40px; }
-.ps-tools > :first-child { flex: 0 1 300px; }
+.ps-tools > :has(input) { flex: 0 1 300px; width: auto !important; }
+.cl-wrap > :last-child .ui-card { background: none; border: 0; border-top: 1px solid var(--c-line); border-radius: 0; box-shadow: none; padding: 20px 0; }
 .land-bar { padding-bottom: 6px; } .land-host + .hl-due, .hl-due { margin-top: 16px; }
 html.ui-dark .land-key i, html.ui-dark .land-meta i { filter: brightness(1.25); }
 /* voice, profile: sections instead of boxes */

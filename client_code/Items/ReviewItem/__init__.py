@@ -32,7 +32,7 @@ class ReviewItem(ReviewItemTemplate):
         self.state_label.text = text
         self.state_label.visible = bool(text)
         self.answer_part.visible = not it["posted"]
-        self.note_box.text = it["note"]
+        self.note_box.text = "" if it["stale"] else it["note"]
         self.ok_button.text = "Approved" if answered and it["state"] == "approved" else "Approve"
         self.change_button.text = "Send new changes" if answered and it["state"] == "changes" else "Ask for changes"
 
