@@ -93,6 +93,11 @@ def voice_summary(stats):
     return str(window.HL.py.voiceSummary(json.dumps(stats))) if stats else ""
 
 
+def fresh(text, original):
+    """How much of a draft is lifted from the old post it started from: {pct, words, hook, runs}."""
+    return json.loads(window.HL.py.fresh(text or "", original or ""))
+
+
 def voice_match(text, voice):
     """'Sounds like you': the draft against the person's past posts and banned words, plus AI-ish patterns.
     {score, ready (3+ samples saved), samples, items: [{level, title, text}]}"""
@@ -224,10 +229,44 @@ def readable_color(color):
 
 
 # ---------------------------------------------------------------- the workspace (profile, posts, ideas, analytics, linkedin)
+# Which workspace this browser tab shows: your own, or one of your clients'. Kept per tab (sessionStorage), and sent with
+# every server call, so two tabs on two clients never mix.
+def client():
+    """{id, name, headline, color} of the open client workspace, or None for your own."""
+    if "client" not in _c:
+        raw = window.sessionStorage.getItem("hookline.client")
+        _c["client"] = json.loads(raw) if raw else None
+    return _c["client"]
+
+
+def client_id():
+    c = client()
+    return c["id"] if c else None
+
+
+def set_client(c):
+    _c["client"] = c or None
+    _c.pop("ws", None)
+    if c:
+        window.sessionStorage.setItem("hookline.client", json.dumps(c))
+    else:
+        window.sessionStorage.removeItem("hookline.client")
+
+
+def author():
+    """Who the posts here are by: {name}. The client in a client workspace, you otherwise."""
+    return client() or state.me() or {}
+
+
 def load():
-    ws: dict = state.call("get_workspace") or {}
+    ws: dict = state.call("get_workspace", client_id()) or {}
+    if not ws and client_id():  # the client was deleted in another tab, or someone else signed in here
+        set_client(None)
+        ws = state.call("get_workspace", None) or {}
     if ws:
         _c["ws"] = ws
+        if client_id() and ws.get("client"):
+            _c["client"] = ws["client"]
     return ws
 
 
@@ -246,6 +285,117 @@ def put_post(post):
             w["posts"][i] = post
             return
     w["posts"].insert(0, post)
+
+
+# ---------------------------------------------------------------- results: the landscape, old winners
+def median(a):
+    a = sorted(a)
+    n = len(a)
+    return 0 if not n else a[n // 2] if n % 2 else (a[n // 2 - 1] + a[n // 2]) / 2.0
+
+
+def measured(ws_):
+    return [p for p in ws_.get("posts") or [] if p["status"] == "posted" and p.get("posted_at")
+            and (p.get("metrics") or {}).get("impressions")]
+
+
+def usual(ws_):
+    """Your usual views: the middle post (median), so one runaway hit doesn't move it."""
+    return median([p["metrics"]["impressions"] for p in measured(ws_)])
+
+
+WINNER_DAYS = 60     # advice ranges from two weeks to three months; LinkedIn publishes no rule
+WINNER_TIMES = 1.25
+
+
+def winners(ws_):
+    """Old posts worth writing again: at least 60 days old, at least 1.25 times your usual views, not already
+    rewritten since. [{post, times, days}] best first. Needs 6 posts with numbers."""
+    lst = measured(ws_)
+    mid = usual(ws_)
+    if len(lst) < 6 or not mid:
+        return []
+    again = {p.get("source_id") for p in ws_.get("posts") or [] if p.get("source_id")}
+    out = []
+    for p in lst:
+        days = int((now_ms() - time_ms(p["posted_at"])) / 864e5)
+        times = p["metrics"]["impressions"] / float(mid)
+        if days >= WINNER_DAYS and times >= WINNER_TIMES and p["id"] not in again:
+            out.append({"post": p, "times": times, "days": days})
+    return sorted(out, key=lambda w: -w["times"])
+
+
+def write_again(post):
+    """Open an empty draft with the old post beside it (Studio's "The original" panel)."""
+    from . import router
+    state.store_set("seed", {"text": "", "pillar": post.get("pillar"), "source": post["id"]})
+    router.go("studio", "new")
+
+
+NO_TOPIC = "#7b8798"
+LAND_MONTHS = 12
+
+
+def landscape(ws_):
+    """The last 12 months of posts for Components/Landscape."""
+    now = now_ms()
+    posts = [p for p in ws_.get("posts") or [] if p["status"] == "posted" and p.get("posted_at")
+             and 0 <= now - time_ms(p["posted_at"]) < LAND_MONTHS * 30.5 * 864e5]
+    lanes, at = [], {}
+    for pl in (ws_.get("profile") or {}).get("pillars") or []:
+        if any(p.get("pillar") == pl["id"] for p in posts):
+            at[pl["id"]] = len(lanes)
+            lanes.append({"name": pl["name"], "color": pl.get("color") or NO_TOPIC})
+    if any(p.get("pillar") not in at for p in posts):
+        at[None] = len(lanes)
+        lanes.append({"name": "No topic yet", "color": NO_TOPIC})
+    mid, items = usual(ws_), []
+    for p in sorted(posts, key=lambda p: time_ms(p["posted_at"])):
+        m = p.get("metrics") or {}
+        items.append({"i": len(items), "id": p["id"], "t": time_ms(p["posted_at"]), "lane": at.get(p.get("pillar"), at.get(None, 0)),
+                      "h": hook(p.get("text")), "format": format_label(p.get("format")),
+                      "v": {"views": m.get("impressions") or 0, "rate": rate(m) or 0, "comments": m.get("comments") or 0}})
+    first = min([x["t"] for x in items] + [now - 60 * 864e5])
+    return {"posts": items, "lanes": lanes, "from": first - 4 * 864e5, "to": now, "usual": mid, "measure": "views"}
+
+
+# The landing page's example: the same fictional UX designer as "Load example posts" (invented numbers, labelled so).
+# (days ago, topic, format, first line, views, engagement rate, comments)
+EXAMPLE = [
+    (149, 0, "carousel", "Your onboarding has 7 screens.", 8090, 5.2, 71),
+    (148, 1, "text", "A client fired me in 2021.", 14624, 3.8, 93),
+    (146, 2, "text", "Unpopular opinion: most design systems are too big.", 11185, 3.5, 67),
+    (143, 0, "image", "The fastest usability test I know takes 5 minutes and costs a coffee.", 6905, 2.7, 31),
+    (134, 3, "text", "I have two spots open in January for UX audits.", 3659, 2.7, 16),
+    (133, 1, "text", "My worst design review lasted 11 minutes.", 14708, 3.6, 90),
+    (124, 0, "carousel", "Empty states are the most ignored screens in your product.", 11761, 4.6, 91),
+    (122, 2, "poll", "Dark patterns aren't a design problem. They're a business model problem.", 10052, 4.2, 71),
+    (118, 0, "text", "3 words I deleted from every interface this year:", 9632, 3.8, 61),
+    (117, 1, "video", "I recorded myself doing my own client's checkout. It took 4 minutes and 3 sighs.", 6123, 2.1, 21),
+    (109, 0, "text", "How I run a 30-minute user interview (the template I've used 200+ times):", 13551, 2.9, 66),
+    (104, 3, "article", "I wrote down everything I know about accessible forms. It's free.", 2382, 1.1, 4),
+    (80, 2, "text", "Your users don't hate change.", 8526, 2.7, 39),
+    (70, 1, "text", "Ten years ago I printed my portfolio and walked into 14 agencies in Old Montréal.", 19948, 3.0, 102),
+    (51, 0, "carousel", "Most error messages fail the same 3 tests.", 12634, 3.7, 79),
+    (50, 0, "image", "A trick for prioritising UX fixes when everything feels urgent:", 7989, 3.3, 44),
+    (43, 2, "text", "AI won't replace designers.", 15029, 3.5, 89),
+    (39, 1, "text", "The best feedback I ever got came from my 9-year-old niece.", 12642, 3.6, 78),
+    (27, 3, "text", "Next Thursday I'm running a free 45-minute session: \"Fix your signup form in an afternoon\".", 2948, 3.1, 15),
+    (26, 0, "text", "Before you redesign anything, collect 3 numbers:", 6152, 3.3, 34),
+    (13, 2, "text", "\"Make it pop\" is a valid piece of feedback.", 14198, 2.9, 70),
+    (11, 0, "carousel", "Good forms ask fewer questions.", 11576, 3.6, 71),
+    (10, 1, "text", "I said yes to a project I knew was wrong for me.", 9004, 3.4, 51),
+    (6, 0, "text", "One thing I check on every product: can you use it with a keyboard only?", 9175, 3.0, 46),
+]
+EXAMPLE_LANES = [("Expertise", "#2f5f9e"), ("Stories", "#c9a227"), ("Opinions", "#7a5cff"), ("Offers", "#1f7a52")]
+
+
+def landscape_example():
+    now = now_ms()
+    items = [{"i": i, "id": None, "t": now - x[0] * 864e5, "lane": x[1], "h": x[3], "format": format_label(x[2]),
+              "v": {"views": x[4], "rate": x[5], "comments": x[6]}} for i, x in enumerate(EXAMPLE)]
+    return {"posts": items, "lanes": [{"name": n, "color": c} for n, c in EXAMPLE_LANES], "from": now - 154 * 864e5, "to": now,
+            "usual": median([x[4] for x in EXAMPLE]), "measure": "views"}
 
 
 def headline(ws_):
@@ -312,7 +462,7 @@ def ai_call(name, *args, on_text=None):
     """Run HL.ai.<name>(ws, me, ...) and return Python values. Raises with the engine's friendly message."""
     fn = window.HL.ai[name]
     w = ws() or {"profile": {}, "posts": []}
-    full = [js(w), js(state.me() or {})] + [a for a in args]
+    full = [js(w), js(author())] + [a for a in args]
     if on_text is not None:
         full.append(on_text)
     r = fn(*full)

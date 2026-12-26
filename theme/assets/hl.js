@@ -183,7 +183,7 @@
     else add('tip', 'The first line could pull harder', (hs.why.filter(function (w) { return /generic|template|cut/i.test(w); })[0]) || 'Try a number, a tension, or the most surprising part first.');
     if (fd.cut && fd.shown.split('\n').length >= 3 && !/\n/.test(fd.shown.slice(0, Math.min(fd.shown.length, hook.length + 2)))) add('tip', 'Leave a gap after the hook', 'A blank line after the first line makes people tap "see more".');
     var links = t.match(/https?:\/\/\S+/g) || [];
-    if (links.length) add('warn', 'Link in the post', 'Posts with outside links tend to reach fewer people. Move it to the first comment and say "link in the comments".', 'link');
+    if (links.length) add('warn', 'Link in the post', 'Rule of thumb from Buffer and others: posts with outside links tend to reach fewer people. Many writers put it in the first comment.', 'link');
     var tags = t.match(/(^|\s)#[\wÀ-ÿ]+/g) || [];
     if (tags.length > 5) add('warn', tags.length + ' hashtags', 'LinkedIn says hashtags are "nice to have". Keep 0 to 3 that people actually follow.');
     else if (tags.length) add('good', tags.length + ' hashtag' + (tags.length > 1 ? 's' : ''), 'A light touch.');
@@ -365,6 +365,19 @@
     items.sort(function (a, b) { return order[a.level] - order[b.level]; });
     return { score: Math.max(0, Math.min(100, score)), ready: !!st, samples: samples.length, items: items };
   };
+  /* "Write it fresh" (2026-12-25): how much of a new draft is lifted from the old post it started from. Counts the
+     draft's four-word runs that also stand in the original. -> {pct, hook (same first line), runs: [longest shared pieces]} */
+  HL.fresh = function (text, original) {
+    function toks(s) { return HL.words(s).map(function (w) { return w.toLowerCase().replace(/[’']/g, ''); }); }
+    var a = toks(text), b = toks(original), set = {}, hit = 0, n = Math.max(0, a.length - 3), mark = [], runs = [], i;
+    for (i = 0; i + 4 <= b.length; i++) set[b.slice(i, i + 4).join(' ')] = 1;
+    for (i = 0; i < n; i++) if (set[a.slice(i, i + 4).join(' ')]) { hit++; mark[i] = mark[i + 1] = mark[i + 2] = mark[i + 3] = 1; }
+    var raw = HL.words(text), cur = [];
+    for (i = 0; i <= raw.length; i++) { if (mark[i]) cur.push(raw[i]); else { if (cur.length) runs.push(cur.join(' ')); cur = []; } }
+    runs.sort(function (x, y) { return y.length - x.length; });
+    var ha = toks(HL.hook(text)).join(' '), hb = toks(HL.hook(original)).join(' ');
+    return { pct: n ? Math.round(100 * hit / n) : 0, words: a.length, hook: !!ha && ha === hb, runs: runs.slice(0, 3) };
+  };
   HL.voiceSummary = function (st) {
     if (!st) return '';
     var bits = [];
@@ -394,6 +407,7 @@
     voiceStats: function (samplesJson) { return JSON.stringify(HL.voiceStats(JSON.parse(samplesJson)) || null); },
     voiceSummary: function (statsJson) { return HL.voiceSummary(JSON.parse(statsJson)); },
     voiceMatch: function (text, voiceJson) { return JSON.stringify(HL.voiceMatch(text, JSON.parse(voiceJson || '{}'))); },
+    fresh: function (text, original) { return JSON.stringify(HL.fresh(text, original)); },
     sentences: function (text) { return JSON.stringify(HL.sentences(text)); },
     fancyCount: function (text) { var n = 0; for (var ch of String(text || '')) if (/[\u{1D400}-\u{1D7FF}]/u.test(ch)) n++; return n; },
     localInput: function (iso) { return HL.localInput(iso); },

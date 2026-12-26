@@ -1,0 +1,17 @@
+<anvil-form layout="Hookline.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap cw">
+      <div class="ui-page-head"><div><h1>People you write for</h1><p class="muted">Each person gets their own voice, topics, posts and numbers. Nothing crosses over, and a client's post can never go out on your LinkedIn.</p></div></div>
+      <div class="cw-list nd-rows"><anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="Hookline.Items.ClientRow" prop:role='["contents"]'></anvil-component></div>
+      <section class="cw-new">
+        <h2>Add someone</h2>
+        <anvil-component type="Label" name="lock_note" prop:role='["small-text"]'></anvil-component>
+        <div class="cw-form">
+          <label class="ui-field"><span>Name</span><anvil-component type="TextBox" name="name_box" prop:placeholder="Dana Cole"></anvil-component></label>
+          <label class="ui-field"><span>What they do</span><anvil-component type="TextBox" name="role_box" prop:placeholder="COO at a logistics firm"></anvil-component></label>
+          <anvil-component type="Button" name="add_button" prop:text="Make the workspace" prop:role='["btn", "btn-primary", "ic-plus"]'></anvil-component>
+        </div>
+      </section>
+    </div>
+  </anvil-block>
+</anvil-form>

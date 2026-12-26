@@ -1,0 +1,33 @@
+---
+custom_component: true
+properties: []
+toolbox_item:
+  title: Post landscape
+  group: Hookline
+help_text: |
+  One hill per post: height is a measured number, colour is the topic. draw(data, example) fills it.
+---
+<div class="land-host">
+  <div class="land">
+    <div class="land-stage" anvil:dom-node="stage" role="img" aria-label="Your posts as hills. The buttons under the picture go through the same posts one by one."><div class="nd-still"></div></div>
+    <span class="land-example nd-glass" anvil:name="example_tag">Example: a fictional designer, invented numbers</span>
+    <div class="land-strip" anvil:name="strip">
+      <anvil-component type="Button" name="prev_button" prop:text="Previous post" prop:role='["btn", "btn-ghost", "btn-icon", "ic-back"]'></anvil-component>
+      <div class="land-post">
+        <span class="land-meta"><i anvil:dom-node="dot" aria-hidden="true"></i><span anvil:dom-node="meta"></span></span>
+        <anvil-component type="Label" name="say_label" prop:role='["land-hook"]'></anvil-component>
+        <span class="land-nums" anvil:dom-node="nums"></span>
+      </div>
+      <div class="land-acts">
+        <a class="ui-btn sm" href="#studio" anvil:name="open_link">Open it</a>
+        <anvil-component type="Button" name="again_button" prop:text="Write it fresh" prop:role='["btn", "btn-sm", "btn-primary", "ic-recycle"]'></anvil-component>
+      </div>
+      <anvil-component type="Button" name="next_button" prop:text="Next post" prop:role='["btn", "btn-ghost", "btn-icon", "ic-arrow"]'></anvil-component>
+    </div>
+    <div class="land-bar">
+      <div class="ui-seg" role="group" aria-label="What the height shows"><anvil-component type="RepeatingPanel" name="measure_panel" prop:item_template="Hookline.Items.SegBtn" prop:role='["contents"]'></anvil-component></div>
+      <div class="land-keys"><anvil-component type="RepeatingPanel" name="key_panel" prop:item_template="Hookline.Items.LandKey" prop:role='["contents"]'></anvil-component></div>
+      <anvil-component type="Label" name="scale_label" prop:role='["fine-print"]'></anvil-component>
+    </div>
+  </div>
+</div>

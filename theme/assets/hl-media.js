@@ -213,6 +213,41 @@
     });
   }
 
+  /* ---------------- LinkedIn's data archive: Shares.csv, the person's own past posts (text + date + link, no numbers).
+     Columns are found by name, since LinkedIn has changed them before. Line breaks inside a post arrive as "\n" between
+     stray quotes; they become plain line breaks again. */
+  function csv(text) {
+    var rows = [], row = [], f = '', q = false, s = text.replace(/^\uFEFF/, '');
+    for (var i = 0; i < s.length; i++) {
+      var c = s[i];
+      if (q) { if (c === '"') { if (s[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += c; }
+      else if (c === '"') q = true;
+      else if (c === ',') { row.push(f); f = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && s[i + 1] === '\n') i++; row.push(f); rows.push(row); row = []; f = ''; }
+      else f += c;
+    }
+    if (f || row.length) { row.push(f); rows.push(row); }
+    return rows;
+  }
+  function parseShares(text) {
+    var rows = csv(text), at = -1, iD, iT, iU;
+    for (var r = 0; r < Math.min(rows.length, 20) && at < 0; r++) {
+      var h = rows[r].map(function (x) { return x.toLowerCase().replace(/[^a-z]/g, ''); });
+      var find = function (re) { for (var k = 0; k < h.length; k++) if (re.test(h[k])) return k; return -1; };
+      iD = find(/date/); iT = find(/commentary|posttext|^text$|content/); iU = find(/^(sharelink|posturl|link|permalink)$/);
+      if (iD >= 0 && iT >= 0) at = r;
+    }
+    if (at < 0) return null;
+    return rows.slice(at + 1).map(function (x) {
+      var d = String(x[iD] || '').trim().replace(' ', 'T'), t = String(x[iT] || '').replace(/"[ \t]*\r?\n[ \t]*"/g, '\n').replace(/^"+|"+$/g, '').replace(/\n{3,}/g, '\n\n').trim(), u = String(iU >= 0 ? x[iU] || '' : '').trim();
+      try { u = decodeURIComponent(u); } catch (e) {}
+      if (/^\d{4}-\d\d-\d\dT\d\d:\d\d(:\d\d)?$/.test(d)) d += 'Z';
+      var ms = Date.parse(d);
+      return { date: isNaN(ms) ? '' : new Date(ms).toISOString(), text: t, url: u };
+    }).filter(function (p) { return p.text && p.date; });
+  }
+  HL.parseShares = parseShares;
+
   /* ---------------- charts */
   function lineChart(daily, postDays, W) {
     if (!daily.length) return '<p class="muted small">No daily numbers yet: import your LinkedIn analytics export.</p>';
@@ -255,6 +290,8 @@
     first: function (x) { var f = x && (x.files || (x.dataTransfer && x.dataTransfer.files)); return f && f.length ? f[0] : null; },
     fileName: function (f) { return f ? f.name : ''; },
     readFile: function (file) { return readFile(file).then(function (sum) { return JSON.stringify(sum); }); },
+    /* Shares.csv -> JSON list of posts, or 'null' when the file isn't that one */
+    readShares: function (file) { return file.text().then(function (t) { return JSON.stringify(parseShares(t)); }); },
     chart: function (box, dailyJson, postDaysJson, width) {
       var daily = JSON.parse(dailyJson);
       box.innerHTML = lineChart(daily, JSON.parse(postDaysJson), width);

@@ -1,0 +1,13 @@
+<div class="ui"><div class="dlg">
+  <h2>Bring in your past posts</h2>
+  <p>LinkedIn gives you a copy of everything you've posted. No extension, no scraping.</p>
+  <ol class="in-steps">
+    <li>On LinkedIn: Me, <b>Settings &amp; Privacy</b>, <b>Data privacy</b>, <b>Get a copy of your data</b>.</li>
+    <li>Ask for the larger archive. LinkedIn emails you a link, within a day or two.</li>
+    <li>Unzip it and drop <b>Shares.csv</b> here.</li>
+  </ol>
+  <anvil-component type="Label" name="client_note" prop:role='["small-text"]'></anvil-component>
+  <anvil-component type="Hookline.Components.DropFile" name="drop"></anvil-component>
+  <anvil-component type="Label" name="result_label" prop:role='["msg-note"]'></anvil-component>
+  <div class="ui-row end dlg-acts"><anvil-component type="Button" name="close_button" prop:text="Done" prop:role='["btn", "btn-primary"]'></anvil-component></div>
+</div></div>

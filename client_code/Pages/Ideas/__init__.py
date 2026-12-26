@@ -66,7 +66,7 @@ class Ideas(IdeasTemplate):
         t = (self.idea_box.text or "").strip()
         if not t:
             return
-        if state.call("save_idea", t, "", self.pillar_dd.selected_value or ""):
+        if state.call("save_idea", t, "", self.pillar_dd.selected_value or "", None, hl.client_id()):
             self.idea_box.text = ""
             state.toast("Saved", "ok")
             self.reload()
@@ -83,7 +83,7 @@ class Ideas(IdeasTemplate):
             return
         pr = self.prompts()
         q = pr[self.pi % len(pr)]
-        if state.call("save_idea", q + ": " + a, self.kind, ""):
+        if state.call("save_idea", q + ": " + a, self.kind, "", None, hl.client_id()):
             self.pi += 1
             self.answer_box.text = ""
             state.toast("Saved as an idea", "ok")
@@ -106,7 +106,7 @@ class Ideas(IdeasTemplate):
             self.ai_button.enabled = True
         kinds = hl.consts()["KINDS"]
         r = state.call("save_ideas", [{"text": x.get("text"), "kind": x.get("kind") if x.get("kind") in kinds else "",
-                                       "pillar": x.get("pillar")} for x in ideas])
+                                       "pillar": x.get("pillar")} for x in ideas], hl.client_id())
         if r:
             state.toast(state.plural(len(r["ideas"]), "idea") + " added", "ok")
             self.reload()

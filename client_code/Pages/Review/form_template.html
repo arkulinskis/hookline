@@ -1,0 +1,12 @@
+<anvil-form layout="Hookline.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap rv">
+      <div anvil:name="closed_part" class="rv-closed"><h1>This link is closed</h1><anvil-component type="Label" name="closed_label" prop:role='["small-text"]'></anvil-component></div>
+      <div anvil:name="open_part">
+        <div class="rv-head"><anvil-component type="Label" name="title_label" prop:role='["page-title"]'></anvil-component><anvil-component type="Label" name="by_label" prop:role='["page-sub"]'></anvil-component></div>
+        <anvil-component type="RepeatingPanel" name="items_panel" prop:item_template="Hookline.Items.ReviewItem" prop:role='["rv-items"]'></anvil-component>
+        <anvil-component type="Label" name="left_label" prop:role='["rv-left"]'></anvil-component>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

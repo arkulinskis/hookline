@@ -223,7 +223,7 @@ class Studio(StudioTemplate):
             body["status"] = "draft"
         self.save_label.text = "Saving…"
         try:
-            r = state.call("save_post", body) if loud else anvil.server.call_s("save_post", body)
+            r = state.call("save_post", body, hl.client_id()) if loud else anvil.server.call_s("save_post", body, hl.client_id())
         except Exception:
             self.save_label.text = "Not saved"
             if loud:

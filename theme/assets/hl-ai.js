@@ -3,10 +3,12 @@
   var HL = window.HL = window.HL || {}, esc = UI.esc;   // _ai loads before _hl (alphabetical)
   var API = 'https://api.anthropic.com/v1/messages', VERSION = '2026-10-21';
   var MODELS = [
-    ['claude-opus-5-5', 'Claude Opus 5.5', 'Best writing. About $4 / $20 per million tokens in/out.'],
-    ['claude-sonnet-5-5', 'Claude Sonnet 5.5', 'Fast and strong. About $2 / $10 per million tokens.'],
+    ['claude-opus-5-6', 'Claude Opus 5.6', 'Best writing. About $4 / $20 per million tokens in/out.'],
+    ['claude-sonnet-5-6', 'Claude Sonnet 5.6', 'Fast and strong. About $2 / $10 per million tokens.'],
+    ['claude-opus-5-5', 'Claude Opus 5.5', 'For keys whose organisation keeps no data at Anthropic. About $4 / $20.'],
     ['claude-haiku-5-5', 'Claude Haiku 5.5', 'Cheapest and quickest. About $0.10 / $0.50 per million tokens.']
   ];
+  var MOVED = { 'claude-sonnet-5-5': 'claude-sonnet-5-6' };   // a choice saved before the newer model came out
   var KEY = 'hookline.ai';
 
   var ai = HL.ai = {
@@ -15,7 +17,7 @@
     set: function (v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} },
     clear: function () { try { localStorage.removeItem(KEY); } catch (e) {} },
     has: function () { return !!(ai.get().key); },
-    model: function () { var m = ai.get().model; return MODELS.some(function (x) { return x[0] === m; }) ? m : MODELS[0][0]; },
+    model: function () { var m = ai.get().model; m = MOVED[m] || m; return MODELS.some(function (x) { return x[0] === m; }) ? m : MODELS[0][0]; },
     modelName: function () { var m = ai.model(); return MODELS.filter(function (x) { return x[0] === m; })[0][1]; },
     /* A friendly "no key yet" box for pages that offer AI. */
     nudge: function (what) {
@@ -42,14 +44,14 @@
     if (withFallback) h['anthropic-beta'] = 'server-side-fallback-2026-07-01';
     return h;
   }
-  function usesFallback(model) { return model === 'claude-opus-5-5' || model === 'claude-sonnet-5-5'; }
+  function usesFallback(model) { return /^claude-(opus|sonnet)-/.test(model); }
 
   /* One request. o: {system, prompt | messages, max_tokens, effort, schema, stream, onText}. Resolves with the text
      (or the parsed JSON when a schema is given). Retries once without the fallback beta if the API rejects it. */
   ai.call = function (o, _noFallback) {
     if (!ai.has()) return Promise.reject(Object.assign(new Error('Add your Claude API key first (Voice & settings → AI).'), { uiApi: true }));
     var model = ai.model(), fb = usesFallback(model) && !_noFallback;
-    var body = { model: model, max_tokens: o.max_tokens || (o.stream ? 8000 : 4000), system: o.system,
+    var body = { model: model, max_tokens: o.max_tokens || 16000 /* thinking counts too */, system: o.system,
                  messages: o.messages || [{ role: 'user', content: o.prompt }],
                  output_config: { effort: o.effort || 'medium' } };
     if (fb) body.fallbacks = 'default';
@@ -68,6 +70,7 @@
   };
   function finish(o) {
     return function (msg) {
+      if (msg.stop_reason === 'schema_enforcement_failed') throw Object.assign(new Error('The AI answer came back in the wrong shape. Try again.'), { uiApi: true });
       if (msg.stop_reason === 'refusal') throw Object.assign(new Error('Claude declined to write this one. Try rephrasing.'), { uiApi: true });
       var text = (msg.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('');
       if (!o.schema) return text;
@@ -103,7 +106,7 @@
   }
 
   ai.test = function () {
-    return ai.call({ system: 'Reply with one short friendly sentence.', prompt: 'Say hello to a LinkedIn writer in five words.', max_tokens: 400, effort: 'low' });
+    return ai.call({ system: 'Reply with one short friendly sentence.', prompt: 'Say hello to a LinkedIn writer in five words.', max_tokens: 2000, effort: 'low' });
   };
 
   /* ------------------------------------------------------------------ prompts */
@@ -151,6 +154,13 @@
       question: 'Keep the post, and end it with one specific question readers can answer in a line.', hook: 'Keep the body, but write a much stronger first line.' }[mode] || mode;
     return ai.call({ system: ai.system(ws, me), stream: true, onText: onText, effort: 'medium',
       prompt: how + '\n\nThe post:\n"""\n' + text + '\n"""\n\nReturn only the new post text.' });
+  };
+  /* An old post that did well, written again from a new side (Studio, "Write it fresh"). */
+  ai.fresh = function (ws, me, original, angle, onText) {
+    var how = { since: 'Say what has changed since then: what still holds, what they would now say differently.', story: 'Keep the lesson, but tell it through a different moment.',
+      against: 'Argue with it: take the strongest objection seriously and answer it.', zoom: 'Pick the one line that carries the most and build the whole post on that line alone.' }[angle] || angle;
+    return ai.call({ system: ai.system(ws, me), stream: true, onText: onText, effort: 'medium',
+      prompt: 'This older post of mine did well. Write a NEW post on the same subject, not a paraphrase. ' + how + ' Use a different first line and do not reuse any run of four words from the original. You do not know what happened since, so wherever a new fact, moment or number is needed, leave a short [placeholder] for me.\n\nThe older post:\n"""\n' + original + '\n"""\n\nReturn only the new post text.' });
   };
   ai.hooks = function (ws, me, text) {
     return ai.call({ system: ai.system(ws, me), schema: S.hooks, effort: 'low',
