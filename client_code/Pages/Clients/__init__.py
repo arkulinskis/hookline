@@ -40,7 +40,7 @@ class Clients(ClientsTemplate):
         if not name:
             state.toast("Who do you write for? Type a name first.", "error")
             return
-        if not lifetime.gate("Client workspaces"):
+        if not lifetime.gate("A client workspace"):
             return
         r = state.call("save_client", name, self.role_box.text or "")
         if r:

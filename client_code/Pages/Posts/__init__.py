@@ -54,7 +54,7 @@ class Posts(PostsTemplate):
 
     @handle("ask_button", "click")
     def ask_button_click(self, **event_args):
-        if not lifetime.gate("Approval links"):
+        if not lifetime.gate("An approval link"):
             return
         from ...Dialogs.AskApproval import AskApproval
         if alert(AskApproval(ws=self.ws), buttons=[], role="app-dialog"):
