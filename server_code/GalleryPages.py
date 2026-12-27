@@ -90,7 +90,7 @@ def index_html():
     for s in SAMPLES:
         rows.append('<li><span class="gp-tag">Sample written by Hookline</span><a href="%s/%s">%s</a><p>Was: \u201c%s\u201d</p></li>' % (
             PATH, s["slug"], escape(s["change"]), escape(_first(s["before"]))))
-    intro = ("Real posts, before and after, shared by the people who wrote them." if real else
+    intro = ("Shared by the people who wrote them, plus three samples we wrote ourselves, marked as samples." if real else
              "Nobody has shared a rewrite yet, so these are samples we wrote ourselves.")
     body = """    <h1>LinkedIn posts, before and after</h1>
     <p class="gp-lead">%s One change at a time, so you can try the same on your own draft. No view counts: a better text doesn't promise a bigger audience.</p>

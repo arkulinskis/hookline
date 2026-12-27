@@ -503,7 +503,7 @@ assert [x["id"] for x in ok(call("gallery_queue"))["waiting"]] == [en["id"]]
 ok(call("gallery_decide", en["id"], True))
 page = G.entry_html(en["slug"])
 assert "Peter" not in page and "&lt;b&gt;Done" in page and "<b>Done" not in page and "&lt;i&gt;driver" in page and "bob@example.com" not in page
-assert en["slug"] in G.index_html() and "Real posts" in G.index_html()
+assert en["slug"] in G.index_html() and "marked as samples" in G.index_html()
 ok(call("gallery_decide", en["id"], False, "Too thin"))
 assert G.entry_html(en["slug"]) is None
 as_user(bob)
