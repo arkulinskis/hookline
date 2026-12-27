@@ -275,15 +275,16 @@ def author():
 
 
 def load():
-    ws: dict = state.call("get_workspace", client_id()) or {}
-    if not ws and client_id():  # the client was deleted in another tab, or someone else signed in here
+    # `got`, never `ws: dict`: the browser's Python treats a hinted local as a module name, and ws() below stopped working
+    got = loose(state.call("get_workspace", client_id())) or {}
+    if not got and client_id():  # the client was deleted in another tab, or someone else signed in here
         set_client(None)
-        ws = state.call("get_workspace", None) or {}
-    if ws:
-        _c["ws"] = ws
-        if client_id() and ws.get("client"):
-            _c["client"] = ws["client"]
-    return ws
+        got = loose(state.call("get_workspace", None)) or {}
+    if got:
+        _c["ws"] = got
+        if client_id() and got.get("client"):
+            _c["client"] = got["client"]
+    return got
 
 
 def ws():

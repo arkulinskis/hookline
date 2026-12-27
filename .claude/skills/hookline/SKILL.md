@@ -28,6 +28,14 @@ keeps the open workspace per tab (`hl.client_id()`, sessionStorage) and passes i
 it with `Clients.scope`. A new server function that lists or creates posts must take and check `client_id` too, or clients mix.
 Drafts started from an old post carry `source_id`. New member pages: add sample data in `tools/ui/seed.js`.
 
+**Writing tools (New Dawn round 2, 2026-12-26):** the no-AI engine is `theme/assets/hl-write.js` (`HL.w`, reached through `client_code/write.py`,
+JSON in and out; also the memo recorder `HL.memo`). Word lists sit at the top of each block: `JARGON`, `VAGUE`, `GENERIC`, `PROMISE`, `SOFT`, `FR`.
+Server: `Work.py` (posts.work: sources, kept lines, spoken words, text before a rewrite, replies; private, never in links or the gallery),
+`Versions.py` (posts.pair/lang/pair_seen), `Enquiries.py`, `Gallery.py` + `GalleryPages.py`. Rules: names are taken out before anything goes to
+Claude or into a draft; an AI answer's numbers and names are compared with what the person gave (`write.added`); no reach claims without a
+source; nothing public without a tick, an admin's yes, and for client posts the client's own yes. Any page that saves a post must send
+`base` = the post's `rev` (use `hl.save_over`). `tools/ui/writing.js` walks all of it after `seed.js`, with faked AI and speech.
+
 **What the user wants:** writing free for everyone, $49 once for work with clients; AI via users' own keys. Design: **calm premium**: bg #f5f7fa / dark #0b1220, navy brand #1e3a5f (dark #8fb3e0), gold #c9a227 for fills and #b8901a for gold text on light, DM Serif Display headings (weight 400), DM Sans body, 14px radius, soft long shadows, glassy hero card. Icon: gold fishing hook on navy. Claude assumes details and builds; Claude deploys. Mobile-first: every page must fit 390px.
 
 ## Workflow for any change

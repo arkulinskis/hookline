@@ -79,6 +79,7 @@
     const demo = $('.anvil-role-lp-text');
     if (demo) { type(demo, 'In today\'s fast-paced world, synergy is a game-changer. Let that sink in. https://example.com'); await sleep(500); }
     if (!/Sounds templated|Link in the post/.test(($('.lp-studio') || {}).innerText || '')) bad.push('#landing: the live check didn\'t react to typing');
+    await open('#share/nothing-here', /Nothing to answer/);
     await open('#auth', /Sign in/);
     await open('#auth/signup', /Create account/);
 
@@ -115,6 +116,8 @@
       const cb = button(/^\s*Close\s*$/); if (cb) cb.click(); await sleep(400);
     } else bad.push('#calendar: no Month recap button');
     await open('#ideas', /Answer one question/);
+    await open('#start/question', /the way it reached you/);
+    await open('#start/memo', /Who writes it down/);
     for (const t of ['hooks', 'repurpose', 'comments', 'clean']) await open('#lab/' + t, /Lab/);
     for (const t of ['voice', 'rhythm', 'ai', 'linkedin']) await open('#voice/' + t, /Voice/);
     await open('#carousel/' + postHash.split('/')[1], /Carousel/);
@@ -129,7 +132,7 @@
     // ---- admin (ADMIN_EMAILS in Accounts.py): sign up the first time, sign in after that
     const adminPw = 'Hl-smoke-adm-93Kx-7q';
     if (!(await signUp('Admin Tester', 'admin@example.com', adminPw))) await signIn('admin@example.com', adminPw);
-    for (const t of ['overview', 'linkedin', 'feedback', 'users', 'demo']) await open('#admin/' + t, /Admin/);
+    for (const t of ['overview', 'linkedin', 'gallery', 'feedback', 'users', 'demo']) await open('#admin/' + t, /Admin/);
     await signOut();
     log.push(bad.length ? 'PROBLEMS: ' + bad.join(' | ') : 'PASSED');
     return { ok: !bad.length, log: log };

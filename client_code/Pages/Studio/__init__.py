@@ -379,6 +379,8 @@ class Studio(StudioTemplate):
         self.save_label.text = "Editing…" if self.dirty else "Saved"
         if is_new:
             router.replace("studio", self.post["id"])
+            self.page_title.text, self.status_line.text = "Edit your post", hl.status_label(self.post.get("status"))
+            self.delete_button.visible = self.markposted_button.visible = True
             seed = state.store_get("seedIdea", None)
             if seed:
                 state.store_set("seedIdea", None)

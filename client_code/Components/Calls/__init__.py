@@ -19,7 +19,7 @@ class Calls(CallsTemplate):
         lst = ws.get("enquiries") or []
         self.box.visible = bool(posted or lst)
         d = self.dom_nodes
-        groups: dict = {}
+        groups = {}   # no type hint: in the browser's Python a hinted local can't be used inside a comprehension
         for e in lst:
             groups.setdefault(e["post_id"], []).append(e)
         rows = sorted([(k, v) for k, v in groups.items() if k in posts], key=lambda x: (-len(x[1]), -hl.time_ms(posts[x[0]].get("posted_at"))))
@@ -33,6 +33,9 @@ class Calls(CallsTemplate):
             note = "Your three most viewed posts brought %d of these %d. " % (sum(len(groups.get(p["id"], [])) for p in top), len(lst))
         if lst and len(lst) < 30:
             note += "Small numbers: they show what happened, they don't prove what works."
+        demo = len([e for e in lst if e["example"]])
+        if demo:
+            note = "%s made up, like the example posts. " % ("All of these are" if demo == len(lst) else "%d of these are" % demo if demo > 1 else "One of these is") + note
         d["note"].textContent = note
         self.all_part.visible = bool(lst)
         d["all_head"].textContent = "Every enquiry (%d)" % len(lst)

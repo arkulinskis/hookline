@@ -233,7 +233,7 @@
     var out = {}, re = new RegExp('(?:' + CAP + ')', 'gu'), m, t = String(text || '');
     while ((m = re.exec(t))) {
       var w = m[0].replace(/['’]s$/, ''), before = t.slice(0, m.index);
-      if (!before.trim() || /[.!?:\n“"«•\-–(]\s*$/.test(before) || /[\p{L}\p{N}]$/u.test(before) || before.slice(-1) === '[' || w.length < 2 || CAL[w.toLowerCase()] || /^I['’]/.test(w)) continue;
+      if (!before.trim() || /[^\p{L}\p{N}\s,;)’']\s*$|\n\s*$/u.test(before) || /[\p{L}\p{N}]$/u.test(before) || before.slice(-1) === '[' || w.length < 2 || CAL[w.toLowerCase()] || /^I['’]/.test(w)) continue;
       out[w] = 1;
     }
     return Object.keys(out);

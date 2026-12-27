@@ -20,7 +20,12 @@ class PlainRow(PlainRowTemplate):
             b = window.document.createElement("b")
             b.textContent = KIND[m["kind"]] if whole else m["text"]
             li.appendChild(b)
-            li.appendChild(window.document.createTextNode(" " + (m["why"] if whole or m["kind"] == "vague" else "Plainer: " + m["why"])))
+            why = m["why"]
+            if why.split(" ")[0] in ("say", "name", "dites", "nommez-les"):   # advice, not a swap word
+                why = why[0].upper() + why[1:]
+            elif m["kind"] == "jargon":
+                why = "Plainer: " + why
+            li.appendChild(window.document.createTextNode(" " + why))
             self.dom_nodes["why"].appendChild(li)
         self.edit_part.visible = False
         state.set_control_attr(self.edit_box, "aria-label", "This line, in plainer words")

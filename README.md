@@ -43,13 +43,29 @@ optional and runs on each user's own Anthropic API key, straight from their brow
 - **Rules to keep**: `voice["rules"]` per workspace (`Studio.keep_rule`, dialog `KeepRule`), often from a reviewer's note; shown in the
   Studio, edited in Voice, part of the AI prompt (`hl-ai.js`). `Reviews._tell_writer` mails once a link is fully answered.
 - **Second time around** (Insights): `hl.rewrites`, a rewrite (`source_id`) against its original.
+- **Start** (`#start/question`, `#start/memo`; from an empty draft or Ideas): **a client's question** loses its names, companies, addresses
+  and phone numbers in the browser, then three angles (answer, story, opinion) ask three questions each and the draft is your own
+  answers; with your Claude key three full drafts, and every number or name you never gave is flagged. **A voice memo** (3 minutes)
+  is written down on this device (Whisper, about 80 MB once) or, after a clear yes, by the browser's speech service; tidied without
+  adding anything, with the spoken words kept beside the draft. The recording isn't kept.
+- **Line by line** (Studio, under the post check): jargon, vague claims and generic lines with the reason (English and French, no AI), each
+  one can be rewritten or kept; every number and promise asks for its source (private note) or offers a more careful line.
+- **The conversation** (Studio, First comment): first comments and answers to likely replies, to copy by hand; kept answers show on First hour.
+- **Another language** (Studio): a linked draft for English, Québec or France; numbers and names are compared, and once you said "they
+  match" any change in one version warns on both.
+- **Which posts brought calls** (Insights, or Results on a post): enquiries tagged by hand: day, how, what came of it, "I don't know"
+  allowed. Nothing about the person. Counts only.
+- **Before and after** (Studio, "What it was before"): one rewrite, by choice, to `/linkedin-rewrites` (plain HTML, `GalleryPages.py`):
+  exact preview, lines can be left out, a client's post waits for the client's yes (`#share/<token>`), an admin reads it first
+  (`#admin/gallery`), taken back any time. Three samples in the code are labelled as samples.
+- **Two tabs**: a save carries the `rev` it started from; when the post changed elsewhere you choose, nothing is overwritten silently.
 - **Worth writing again** (Ideas, Insights): your posts at least 90 days old with 1.25 times your usual views. **Write it
   fresh** opens a blank draft with the original beside it, four angles, and a meter for how much is still the old text; after
   posting, old against new.
 - **People you write for** (`#clients`): a workspace per client (voice, topics, ideas, posts, numbers, reminders). A band says
   who you're writing as. Client posts are copied and handed over: the server refuses to publish them on your LinkedIn.
 - **Approval links** (Posts, "Ask someone to approve"): a private page `#review/<token>` where someone without an account
-  approves each draft or says what to change. An answer to a text that changed meanwhile is refused and the new text shown.
+  approves each draft, comments on single lines or says what to change. An answer to a text that changed meanwhile is refused and the new text shown.
 - **Lab** (`#lab/...`): hooks (scored, previewed at the phone fold), repurpose (AI angles, or the strongest sentences
   without a key), comment helper (AI drafts or 5 frameworks; you post it), Unicode clean-up.
 - **Carousel** (`#carousel/<post id>`): slides from the post (or AI), 4 themes, 1080x1350 canvas, PDF via jsPDF.

@@ -11,12 +11,13 @@ Nothing here costs money per use: AI runs on each person's own key.
 APP_NAME = "Hookline"
 FREE = [
     "Writing, every check, the calendar and reminders",
-    "Your posts as a landscape, and old winners to write again",
+    "A client's question or a voice memo to a draft, line by line checks, linked French and English",
+    "Your posts as a landscape, old winners to write again, and which posts brought calls",
     "Importing your own posts and numbers",
 ]
 PAID = [
     "Client workspaces: a separate voice, topics and numbers for each person you write for",
-    "Approval links: people read drafts and answer without an account",
+    "Approval links: people read drafts, comment on a line and answer without an account",
     "The luck check: which of your patterns are real and which could be chance",
 ]
 PRICE = 49
