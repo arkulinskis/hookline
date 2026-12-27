@@ -73,7 +73,7 @@ class Start(StartTemplate):
         kinds = {"name": "a name or place", "company": "a company", "email": "an email address", "phone": "a phone number", "link": "a link", "handle": "a profile name"}
         n = len(self.found)
         self.taken_label.text = "Taken out: %s. Check that nothing else points to them." % state.plural(n, "detail") if n else \
-            "No names or addresses found. Check it yourself too: a job title or a town can point to one person."
+            "No names or email addresses found. Check it yourself too: a job title or a town can point to one person."
         ul = self.dom_nodes["taken_list"]
         ul.textContent = ""
         for f in self.found:
