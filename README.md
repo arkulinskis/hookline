@@ -43,7 +43,7 @@ optional and runs on each user's own Anthropic API key, straight from their brow
 - **Rules to keep**: `voice["rules"]` per workspace (`Studio.keep_rule`, dialog `KeepRule`), often from a reviewer's note; shown in the
   Studio, edited in Voice, part of the AI prompt (`hl-ai.js`). `Reviews._tell_writer` mails once a link is fully answered.
 - **Second time around** (Insights): `hl.rewrites`, a rewrite (`source_id`) against its original.
-- **Worth writing again** (Ideas, Insights): your posts at least 60 days old with 1.25 times your usual views. **Write it
+- **Worth writing again** (Ideas, Insights): your posts at least 90 days old with 1.25 times your usual views. **Write it
   fresh** opens a blank draft with the original beside it, four angles, and a meter for how much is still the old text; after
   posting, old against new.
 - **People you write for** (`#clients`): a workspace per client (voice, topics, ideas, posts, numbers, reminders). A band says

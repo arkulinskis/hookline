@@ -24,11 +24,13 @@ PAGES = {
     "ideas": ("user", "Ideas"),
     "lab": ("user", "Lab"),
     "voice": ("user", "Voice & settings"),
+    "start": ("user", "Start a post"),
     "carousel": ("user", "Carousel"),
     "launch": ("user", "First hour"),
     "profile": ("user", "Your profile"),
     "clients": ("user", "People you write for"),
     "review": (None, "Posts to read"),
+    "share": (None, "May this be public?"),
     "admin": ("admin", "Admin"),
 }
 NAV = [("studio", "Write", "pen"), ("posts", "Posts", "list"), ("calendar", "Calendar", "calendar"),
@@ -67,6 +69,12 @@ def _form(name):
     if name == "voice":
         from .Pages.Voice import Voice
         return Voice
+    if name == "start":
+        from .Pages.Start import Start
+        return Start
+    if name == "share":
+        from .Pages.Share import Share
+        return Share
     if name == "carousel":
         from .Pages.Carousel import Carousel
         return Carousel

@@ -3,7 +3,6 @@ import json
 
 from anvil import *
 import anvil.js
-import anvil.server
 from anvil.js import window
 
 from ._anvil_designer import CarouselTemplate
@@ -78,15 +77,10 @@ class Carousel(CarouselTemplate):
             window.clearTimeout(self._timer)
         self._timer = window.setTimeout(self._save_quiet, 900)
 
-    def _body(self):
-        b = dict(self.post)
-        b.update({"carousel": self.car, "format": "carousel"})
-        return b
-
     def _save_quiet(self):
         self._timer = None
         try:
-            r = anvil.server.call_s("save_post", self._body())
+            r = hl.save_over(self.post, {"carousel": self.car, "format": "carousel"}, quiet=True)
             if r and r.get("post"):
                 self.post = dict(r["post"])
                 hl.put_post(r["post"])
@@ -177,7 +171,7 @@ class Carousel(CarouselTemplate):
         if self._timer is not None:
             window.clearTimeout(self._timer)
             self._timer = None
-        r = state.call("save_post", self._body())
+        r = hl.save_over(self.post, {"carousel": self.car, "format": "carousel"})
         if not r:
             return
         self.post = dict(r["post"])

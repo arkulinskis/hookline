@@ -31,9 +31,9 @@ class Review(ReviewTemplate):
         left = len([i for i in its if (i["state"] == "waiting" or i["stale"]) and not i["posted"]])
         self.left_label.text = "All answered. %s You can close this page." % "Thank you." if not left else "%s to answer" % state.plural(left, "post")
 
-    def answer(self, row, value, note):
+    def answer(self, row, value, note, lines=None):
         """Send one answer; row = Items/ReviewItem. Returns the reply or None."""
-        r = state.call("review_answer", self.token, row.item["it"]["id"], value, note, row.item["it"]["v"])
+        r = state.call("review_answer", self.token, row.item["it"]["id"], value, note, row.item["it"]["v"], lines or [])
         if r:
             row.item["it"] = r["item"]
             if r["changed"]:

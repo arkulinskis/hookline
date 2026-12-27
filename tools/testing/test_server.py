@@ -397,6 +397,158 @@ assert row["last"] and "next" in row   # the overview knows the last post and th
 ok(call("delete_client", acme["id"]))
 assert not [p for p in T.posts.search(owner=bob) if p["client"] is not None]
 
+# ---------------------------------------------------------------------------------- 2026-12-26: writing tools, enquiries, versions, gallery
+as_user(bob)
+clio = ok(call("save_client", "Clio Marsh"))["client"]
+# two tabs on one post: the second save doesn't wipe the first one's words, and an open editor never wipes results
+d1 = ok(call("save_post", {"text": "First version of a draft"}))["post"]
+tab_a, tab_b = dict(d1, base=d1["rev"]), dict(d1, base=d1["rev"])
+a1 = ok(call("save_post", dict(tab_a, text="Tab A was here")))["post"]
+r = ok(call("save_post", dict(tab_b, text="Tab B overwrites?")))
+assert r["conflict"] and r["post"]["text"] == "Tab A was here" and T.posts.get_by_id(d1["id"])["text"] == "Tab A was here"
+r = ok(call("save_post", dict(tab_b, text="Tab B, on purpose", base=r["post"]["rev"])))
+assert not r.get("conflict") and r["post"]["text"] == "Tab B, on purpose"
+mp = ok(call("mark_posted", d1["id"], ""))["post"]
+ok(call("save_metrics", d1["id"], {"impressions": 900}, ""))
+r = ok(call("save_post", dict(mp, base=mp["rev"], text="Fixed a typo", metrics={})))
+assert not r.get("conflict") and r["post"]["metrics"]["impressions"] == 900, r
+
+# sources, kept lines, spoken words
+ok(call("save_work", d1["id"], {"sources": {"40": "The stock list of March"}, "keep": "A line I like", "raw": "um forty pallets"}))
+w = ok(call("save_work", d1["id"], {"sources": {"30%": "My own count"}, "before": "The older words"}))["work"]
+assert w["sources"] == {"40": "The stock list of March", "30%": "My own count"} and w["kept"] == ["A line I like"] and w["raw"] and w["before"]
+w = ok(call("save_work", d1["id"], {"sources": {"40": ""}, "unkeep": "A line I like", "replies": [{"say": "How?", "reply": "Slowly"}, "junk", {"reply": ""}]}))["work"]
+assert w["sources"] == {"30%": "My own count"} and w["kept"] == [] and w["replies"] == [{"say": "How?", "reply": "Slowly"}]
+bad(call("save_work", d1["id"], "junk"))
+as_user(ana)
+bad(call("save_work", d1["id"], {"keep": "mine now"}))
+as_user(None)
+assert denied("save_work", d1["id"], {}) and denied("save_enquiry", {}) and denied("make_version", d1["id"], "en", "fr-CA", "x") and denied("gallery_submit", d1["id"], {})
+assert denied("delete_enquiry", "x") and denied("versions_match", d1["id"], {}) and denied("unlink_version", d1["id"]) and denied("gallery_withdraw", "x")
+assert denied("gallery_queue") and denied("gallery_decide", "x", True)
+
+# enquiries: tagged by hand, "don't know" is fine, never across workspaces
+as_user(bob)
+day = now.date().isoformat()
+e1 = ok(call("save_enquiry", {"post_id": d1["id"], "day": day, "how": "message", "outcome": "none"}))["enquiry"]
+e2 = ok(call("save_enquiry", {"post_id": "", "day": day, "how": "call", "outcome": "work"}))["enquiry"]
+assert e1["post_id"] == d1["id"] and e2["post_id"] == "" and set(e1) == {"id", "post_id", "day", "how", "outcome", "example"}
+assert ok(call("save_enquiry", {"id": e1["id"], "post_id": d1["id"], "day": day, "how": "message", "outcome": "talk"}))["enquiry"]["outcome"] == "talk"
+for junk in ({"day": "soon", "how": "call", "outcome": "none"}, {"day": "2999-01-01", "how": "call", "outcome": "none"}, {"day": day, "how": "fax", "outcome": "none"}, {"day": day, "how": "call", "outcome": "none", "post_id": "nope"}, "junk"):
+    bad(call("save_enquiry", junk))
+draft = ok(call("save_post", {"text": "Never published"}))["post"]
+bad(call("save_enquiry", {"post_id": draft["id"], "day": day, "how": "call", "outcome": "none"}))
+bad(call("save_enquiry", {"post_id": d1["id"], "day": day, "how": "call", "outcome": "none"}, clio["id"]), "own post in a client workspace")
+bad(call("save_enquiry", {"id": e1["id"], "day": day, "how": "call", "outcome": "none"}, clio["id"]), "own enquiry from a client workspace")
+assert len(call("get_workspace")["enquiries"]) == 2 and call("get_workspace", clio["id"])["enquiries"] == []
+as_user(ana)
+bad(call("save_enquiry", {"post_id": d1["id"], "day": day, "how": "call", "outcome": "none"}))
+bad(call("save_enquiry", {"id": e1["id"], "day": day, "how": "call", "outcome": "none"}))
+bad(call("delete_enquiry", e1["id"]))
+as_user(bob)
+ok(call("delete_enquiry", e2["id"]))
+
+# comments on single lines
+cp2 = ok(call("save_post", {"text": "Line one\n\nLine two, 45 pallets"}, clio["id"]))["post"]
+tk = ok(call("create_review", [cp2["id"]], clio["id"]))["token"]
+as_user(None)
+it = ok(call("review_open", tk))["items"][0]
+r = ok(call("review_answer", tk, it["id"], "changes", "", it["v"], [{"line": 2, "note": "It was 40"}, {"line": 1, "note": "empty line"}, {"line": 99, "note": "gone"}, "junk"]))
+assert r["item"]["lines"] == [{"line": 2, "text": "Line two, 45 pallets", "note": "It was 40"}], r
+bad(call("review_answer", tk, it["id"], "changes", "", it["v"], [{"line": 99, "note": "gone"}]))
+as_user(bob)
+assert call("get_workspace", clio["id"])["reviews"][cp2["id"]]["lines"][0]["note"] == "It was 40"
+
+# language versions
+v = ok(call("make_version", draft["id"], "en", "fr-CA", "Jamais publié"))
+assert not v["exists"] and v["post"]["lang"] == "fr-CA" and v["source"]["lang"] == "en" and v["post"]["pair"] == v["source"]["pair"] != ""
+assert ok(call("make_version", draft["id"], "en", "fr-CA", "Encore"))["exists"]
+bad(call("make_version", draft["id"], "en", "en", "Same"))
+bad(call("make_version", draft["id"], "en", "de", "Nein"))
+bad(call("make_version", draft["id"], "en", "fr-FR", " "))
+marks = {v["post"]["id"]: v["post"]["mark"], v["source"]["id"]: v["source"]["mark"]}
+r = ok(call("versions_match", draft["id"], marks))
+assert not r["changed"] and all(p["pair_seen"] == marks for p in r["posts"])
+fr = ok(call("save_post", dict(v["post"], base=r["posts"][0]["rev"] if r["posts"][0]["id"] == v["post"]["id"] else r["posts"][1]["rev"], text="Jamais publié, vraiment")))["post"]
+assert fr["pair_seen"][fr["id"]] != fr["mark"], "a version that changed no longer matches its fingerprint"
+assert ok(call("versions_match", draft["id"], marks))["changed"], "agreeing to words that changed meanwhile is refused"
+as_user(ana)
+bad(call("make_version", draft["id"], "en", "fr-FR", "Pas à moi"))
+bad(call("versions_match", draft["id"], marks))
+bad(call("unlink_version", draft["id"]))
+as_user(bob)
+assert all(p["pair"] == "" for p in ok(call("unlink_version", draft["id"]))["posts"])
+
+# before and after gallery: own post
+OLD, NEW = "We are thrilled to announce a great project with great results for all.", "The driver raised a hand.\n\nThe client was called Peter.\n\nWe turned the shelves around that night. <b>Done</b>"
+g1 = ok(call("save_post", {"text": NEW}))["post"]
+ok(call("save_work", g1["id"], {"before": OLD}))
+shown = NEW.replace("The client was called Peter.", "[left out]")
+give = {"which": "before", "hide_before": [], "hide_after": [2], "change": "Start with the <i>driver</i>", "author": "", "lang": "en", "agree": True, "seen_before": OLD, "seen_after": shown}
+bad(call("gallery_submit", g1["id"], dict(give, agree=False)))
+bad(call("gallery_submit", g1["id"], dict(give, change="short")))
+bad(call("gallery_submit", g1["id"], dict(give, hide_after=[])), "the preview must be exactly what gets published")
+bad(call("gallery_submit", g1["id"], dict(give, which="raw", seen_before="made up before text that is long enough to pass")), "a made-up before")
+bad(call("gallery_submit", g1["id"], dict(give, author="call me at bob@example.com")))
+en = ok(call("gallery_submit", g1["id"], give))["entry"]
+G = M["GalleryPages"]
+assert en["state"] == "waiting" and G.entry_html(en["slug"]) is None and en["slug"] not in G.index_html(), "nothing appears before an admin read it"
+bad(call("gallery_client_open", ""))
+as_user(ana)
+bad(call("gallery_submit", g1["id"], give))
+bad(call("gallery_withdraw", en["id"]))
+assert denied("gallery_queue") and denied("gallery_decide", en["id"], True)
+as_user(admin)
+assert [x["id"] for x in ok(call("gallery_queue"))["waiting"]] == [en["id"]]
+ok(call("gallery_decide", en["id"], True))
+page = G.entry_html(en["slug"])
+assert "Peter" not in page and "&lt;b&gt;Done" in page and "<b>Done" not in page and "&lt;i&gt;driver" in page and "bob@example.com" not in page
+assert en["slug"] in G.index_html() and "Real posts" in G.index_html()
+ok(call("gallery_decide", en["id"], False, "Too thin"))
+assert G.entry_html(en["slug"]) is None
+as_user(bob)
+assert call("get_workspace")["gallery"][g1["id"]]["reason"] == "Too thin"
+en = ok(call("gallery_submit", g1["id"], give))["entry"]
+as_user(admin)
+ok(call("gallery_decide", en["id"], True))
+as_user(bob)
+ok(call("gallery_withdraw", en["id"]))
+assert G.entry_html(en["slug"]) is None and not list(T.gallery.search())
+# a client's post needs the client's own yes first
+g2 = ok(call("save_post", {"text": NEW}, clio["id"]))["post"]
+ok(call("save_work", g2["id"], {"before": OLD}))
+en = ok(call("gallery_submit", g2["id"], give))["entry"]
+assert en["state"] == "asking" and len(en["token"]) >= 20
+as_user(admin)
+assert not ok(call("gallery_queue"))["waiting"]
+bad(call("gallery_decide", en["id"], True))
+as_user(None)
+seen = ok(call("gallery_client_open", en["token"]))
+assert seen["before"] == OLD and "Peter" not in json.dumps(seen) and "bob@" not in json.dumps(seen)
+bad(call("gallery_client_open", "guess"))
+bad(call("gallery_client_answer", "guess", True))
+ok(call("gallery_client_answer", en["token"], True))
+as_user(admin)
+q = ok(call("gallery_queue"))["waiting"]
+assert len(q) == 1 and q[0]["from_client"] and q[0]["token"] == ""
+ok(call("gallery_decide", en["id"], True))
+assert G.entry_html(en["slug"])
+as_user(None)
+assert ok(call("gallery_client_answer", en["token"], False))["deleted"] and G.entry_html(en["slug"]) is None, "the client can change their mind"
+for s in G.SAMPLES:
+    assert "Sample written by Hookline" in G.entry_html(s["slug"])
+assert "Nobody has shared a rewrite yet" in G.index_html() and G.entry_html("../x") is None
+as_user(bob)
+ok(call("gallery_submit", g1["id"], give))
+ok(call("delete_post", g1["id"]))
+assert not list(T.gallery.search())
+ok(call("delete_post", d1["id"]))
+assert [e["post_id"] for e in call("get_workspace")["enquiries"]] == [""], "the enquiry stays, without the post"
+ok(call("delete_enquiry", e1["id"]))
+ok(call("save_enquiry", {"day": day, "how": "call", "outcome": "none"}, clio["id"]))
+ok(call("delete_client", clio["id"]))
+assert not list(T.enquiries.search())
+
 # ---------------------------------------------------------------------------------- admin demo data
 as_user(admin)
 ok(call("demo_load"))
@@ -419,7 +571,7 @@ if "legal_server" in M:
 # ---------------------------------------------------------------------------------- every callable is covered by a permission check
 # A callable that changes data without require_user / a C.require_* check is a security hole. List the public ones here.
 PUBLIC = {"log_client_error", "session_ping", "get_me", "submit_feedback", "legal_state", "legal_accept", "lifetime_status", "lifetime_confirm",
-          "review_open", "review_answer"}
+          "review_open", "review_answer", "gallery_client_open", "gallery_client_answer"}
 for name, (f, need) in sorted(anvil.server.CALLABLES.items()):
     if name in PUBLIC:
         continue

@@ -78,6 +78,55 @@ db_schema:
     indexes: []
     server: full
     title: Client workspaces
+  enquiries:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: client
+      target: clients
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: post
+      target: posts
+      type: link_single
+    - admin_ui:
+        order: 3
+        width: 200
+      name: day
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: how
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: outcome
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 7
+        width: 200
+      name: is_demo
+      type: bool
+    indexes: []
+    server: full
+    title: Enquiries tagged to posts
   error_log:
     client: none
     columns:
@@ -177,6 +226,90 @@ db_schema:
     indexes: []
     server: full
     title: Feedback
+  gallery:
+    client: none
+    columns:
+    - admin_ui:
+        order: 0
+        width: 200
+      name: owner
+      target: users
+      type: link_single
+    - admin_ui:
+        order: 1
+        width: 200
+      name: client
+      target: clients
+      type: link_single
+    - admin_ui:
+        order: 2
+        width: 200
+      name: post
+      target: posts
+      type: link_single
+    - admin_ui:
+        order: 3
+        width: 200
+      name: before
+      type: string
+    - admin_ui:
+        order: 4
+        width: 200
+      name: after
+      type: string
+    - admin_ui:
+        order: 5
+        width: 200
+      name: change
+      type: string
+    - admin_ui:
+        order: 6
+        width: 200
+      name: author
+      type: string
+    - admin_ui:
+        order: 7
+        width: 200
+      name: lang
+      type: string
+    - admin_ui:
+        order: 8
+        width: 200
+      name: state
+      type: string
+    - admin_ui:
+        order: 9
+        width: 200
+      name: slug
+      type: string
+    - admin_ui:
+        order: 10
+        width: 200
+      name: token
+      type: string
+    - admin_ui:
+        order: 11
+        width: 200
+      name: client_ok
+      type: datetime
+    - admin_ui:
+        order: 12
+        width: 200
+      name: reason
+      type: string
+    - admin_ui:
+        order: 13
+        width: 200
+      name: created
+      type: datetime
+    - admin_ui:
+        order: 14
+        width: 200
+      name: decided
+      type: datetime
+    indexes: []
+    server: full
+    title: Before-and-after gallery
   ideas:
     client: none
     columns:
@@ -472,6 +605,26 @@ db_schema:
         width: 200
       name: source_id
       type: string
+    - admin_ui:
+        order: 19
+        width: 200
+      name: work
+      type: simpleObject
+    - admin_ui:
+        order: 20
+        width: 200
+      name: lang
+      type: string
+    - admin_ui:
+        order: 21
+        width: 200
+      name: pair
+      type: string
+    - admin_ui:
+        order: 22
+        width: 200
+      name: pair_seen
+      type: simpleObject
     indexes: []
     server: full
     title: Posts
@@ -583,6 +736,11 @@ db_schema:
         width: 200
       name: answered
       type: datetime
+    - admin_ui:
+        order: 11
+        width: 200
+      name: lines
+      type: simpleObject
     indexes: []
     server: full
     title: Approval links
@@ -685,7 +843,7 @@ name: Hookline
 native_deps:
   head_html: |
     <link rel="stylesheet" href="_/theme/nd.css?v=5bbedab50d">
-    <script defer src="_/theme/nd-stage.js?v=001b9dac4b"></script>
+    <script defer src="_/theme/nd-stage.js?v=e8e42a9000"></script>
     <script src="_/theme/legal-kit.js?v=03f149a30a"></script>
     <!-- seo:start (APP_MAKER/seo: edit seo/apps/hookline.json and run seo.py, not here) -->
     <link rel="canonical" href="https://hookline.arvifun.com/">
@@ -743,10 +901,11 @@ native_deps:
     <!-- Prepsto feedback panel: every "Submit feedback" link and button opens it (it is the only feedback channel). No floating button, no cookies, nothing loads until it is opened. Codes: APP_MAKER/prepsto-links.json -->
     <script src="https://prepsto.com/_/theme/widget.js" data-prepsto="p3xy6ax" data-button="false" data-label="Submit feedback" async></script>
     <link rel="stylesheet" href="_/theme/icons.css?v=36890115bd">
-    <link rel="stylesheet" href="_/theme/app.css?v=83d0cb3cb5">
+    <link rel="stylesheet" href="_/theme/app.css?v=86f6d489b6">
     <script src="_/theme/app-kit.js?v=57d002ce8a"></script>
-    <script src="_/theme/hl-ai.js?v=abc54eb721"></script>
+    <script src="_/theme/hl-ai.js?v=004ece899b"></script>
     <script src="_/theme/hl.js?v=89df9a8e16"></script>
+    <script defer src="_/theme/hl-write.js?v=a16f261c35"></script>
     <script defer src="_/theme/hl-nd.js?v=89d64f6896"></script>
     <script src="_/theme/hl-media.js?v=e4fd9b0a46"></script>
     <meta name="hl-xlsx" content="_/theme/xlsx.full.min.js?v=7f749f81a4">

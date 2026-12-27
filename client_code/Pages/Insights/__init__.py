@@ -80,6 +80,7 @@ class Insights(InsightsTemplate):
         self.drop_empty.on_file = self.import_file
         self.drop_data.on_file = self.import_file
         self.land.on_again = self._again
+        self.calls.on_change = self.reload
         self.reload()
 
     @handle("", "show")
@@ -103,6 +104,7 @@ class Insights(InsightsTemplate):
             self.land.draw(hl.landscape(ws))
         else:
             self.land.draw(hl.landscape_example(), example=True)
+        self.calls.draw(ws)
         self.rmex_button.visible = bool(ws.get("has_examples"))
         self.empty_part.visible = not has
         self.data_part.visible = has

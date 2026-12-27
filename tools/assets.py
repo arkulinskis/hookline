@@ -52,8 +52,11 @@ def main():
     new = re.sub(r"_/theme/([\w.\-/]+)\?v=[0-9a-f]+", fresh, head)
     block = "head_html: |" in path.read_text(encoding="utf-8")
     if new != head or not block:
-        meta["native_deps"]["head_html"] = new
-        path.write_text(dump(meta), encoding="utf-8", newline="\n")
+        text = re.sub(r"_/theme/([\w.\-/]+)\?v=[0-9a-f]+", fresh, path.read_text(encoding="utf-8"))   # only the hashes change
+        if not block or yaml.safe_load(text)["native_deps"]["head_html"] != new:
+            meta["native_deps"]["head_html"] = new
+            text = dump(meta)
+        path.write_text(text, encoding="utf-8", newline="\n")
         print("anvil.yaml: asset hashes updated")
     else:
         print("anvil.yaml: asset hashes already current")

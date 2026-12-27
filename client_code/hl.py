@@ -156,6 +156,22 @@ def now_ms():
     return float(window.Date.now())
 
 
+def iso_now():
+    return str(window.Date().toISOString())
+
+
+HOW = [("message", "A message on LinkedIn"), ("comment", "A comment"), ("email", "An email"), ("call", "A phone call"), ("form", "My website"),
+       ("person", "In person"), ("other", "Another way")]
+OUTCOME = [("none", "Nothing yet"), ("talk", "It led to a talk"), ("work", "It became work")]
+
+
+def add_enquiry(post_id=""):
+    """The "Somebody got in touch" dialog for a post. True when one was saved."""
+    from anvil import alert
+    from .Dialogs.Enquiry import Enquiry
+    return bool(alert(Enquiry(ws=ws(), post_id=post_id), buttons=[], role="app-dialog"))
+
+
 def due(ws, but=None):
     """Scheduled posts due now (or within 15 minutes)."""
     limit = now_ms() + 15 * 60000
@@ -304,12 +320,12 @@ def usual(ws_):
     return median([p["metrics"]["impressions"] for p in measured(ws_)])
 
 
-WINNER_DAYS = 60     # advice ranges from two weeks to three months; LinkedIn publishes no rule
+WINNER_DAYS = 90     # three months, the app's own rule of thumb; LinkedIn publishes none
 WINNER_TIMES = 1.25
 
 
 def winners(ws_):
-    """Old posts worth writing again: at least 60 days old, at least 1.25 times your usual views, not already
+    """Old posts worth writing again: at least 90 days old, at least 1.25 times your usual views, not already
     rewritten since. [{post, times, days}] best first. Needs 6 posts with numbers."""
     lst = measured(ws_)
     mid = usual(ws_)
@@ -335,6 +351,23 @@ def rewrites(ws_):
         if src and old:
             out.append({"post": p, "source": src, "now": p["metrics"]["impressions"], "old": old})
     return sorted(out, key=lambda r: -time_ms(r["post"]["posted_at"]))
+
+
+def save_over(base, fields, quiet=False):
+    """Save what a page other than the editor changed (slides, a date) on top of the freshest copy of the post. When another
+    tab saved in between, its words stay and only these fields go on top. Returns the reply or None."""
+    import anvil.server
+    body = dict(base)
+    for _ in range(3):
+        body.update(fields)
+        send = dict(body, base=body.get("rev"))
+        r: dict = anvil.server.call_s("save_post", send, client_id()) if quiet else state.call("save_post", send, client_id())
+        if not r or r.get("ok") is False or not r.get("conflict"):
+            return r
+        body = dict(r["post"])
+    if not quiet:
+        state.toast("This post keeps changing somewhere else. Try again in a moment.", "error")
+    return None
 
 
 def write_again(post):
@@ -461,6 +494,13 @@ def ai_models():
 def ai_settings():
     """{key, model} as saved in this browser (shown back in the Voice > AI form, nowhere else)."""
     return py(window.HL.ai.get())
+
+
+def ai_nudge(what, note=""):
+    """The "add your own key" dialog, for a button that needs one."""
+    from anvil import alert
+    from .Dialogs.AiNudge import AiNudge
+    alert(AiNudge(title="With your own Claude key", what=what, note=note), buttons=[], role="app-dialog")
 
 
 def ai_save(key, model):

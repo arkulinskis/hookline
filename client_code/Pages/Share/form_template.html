@@ -1,0 +1,16 @@
+<anvil-form layout="Hookline.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap rv">
+      <div anvil:name="closed_part" class="rv-closed"><h1>Nothing to answer here</h1><anvil-component type="Label" name="closed_label" prop:role='["small-text"]'></anvil-component></div>
+      <div anvil:name="open_part">
+        <h1>May this become public?</h1>
+        <p class="wr-lead" anvil:dom-node="lead"></p>
+        <article class="wr-page"><h2 anvil:dom-node="p_title"></h2><p class="small muted" anvil:dom-node="p_by"></p>
+          <div class="wr-two"><div><b>Before</b><p class="wr-pre" anvil:dom-node="p_before"></p></div><div><b>After</b><p class="wr-pre" anvil:dom-node="p_after"></p></div></div></article>
+        <anvil-component type="Label" name="state_label" prop:role='["rv-state"]'></anvil-component>
+        <div class="ui-row wr-acts"><anvil-component type="Button" name="yes_button" prop:text="Yes, it may be public" prop:role='["btn", "btn-primary", "ic-check"]'></anvil-component><anvil-component type="Button" name="no_button" prop:text="No, delete it" prop:role='["btn"]'></anvil-component></div>
+        <p class="small muted">Keep this link: you can come back and delete it at any time, also after it is public.</p>
+      </div>
+    </div>
+  </anvil-block>
+</anvil-form>

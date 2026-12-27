@@ -9,6 +9,7 @@ import datetime as dt
 import random
 
 from anvil.tables import app_tables
+import anvil.tables as tables
 
 from . import common as C
 
@@ -48,10 +49,15 @@ DEMO_IDEAS = [("lesson", "expertise", "What a failed A/B test taught me about as
               ("opinion", "opinion", "Why I stopped presenting three options to clients")]
 
 
+# (which example post or None = "don't know", how they got in touch, what came of it)
+DEMO_ENQUIRIES = [(4, "message", "work"), (4, "message", "talk"), (10, "comment", "talk"), (18, "form", "work"), (22, "message", "none"), (None, "email", "talk")]
+
+
 def state():
     return C.get_setting("demo", "never")  # "never" | "loaded" | "removed"
 
 
+@tables.in_transaction
 def ensure_loaded():
     if state() == "never":
         load()
@@ -87,7 +93,12 @@ def examples_for(user, seed=11, client=None, offset=0):
         rows.append(dict(owner=user, client=client, source_id="", text=txt, first_comment="", pillar=pillar, format="text", status="scheduled", scheduled_at=when,
                          posted_at=None, url="", li_urn="", metrics={}, carousel=None, notes="Example post (fictional).",
                          reminded=False, created=now, updated=now, is_demo=True))
-    app_tables.posts.add_rows(rows)
+    made = list(app_tables.posts.add_rows(rows))
+    for i, how, outcome in DEMO_ENQUIRIES:
+        post = made[i] if i is not None else None
+        when = (post["posted_at"] if post is not None else now - dt.timedelta(days=20)) + dt.timedelta(days=2)
+        app_tables.enquiries.add_row(owner=user, client=client, post=post, day=(min(when, now) - away).date().isoformat(), how=how,
+                                     outcome=outcome, created=now, is_demo=True)
     for kind, pillar, text in DEMO_IDEAS:
         app_tables.ideas.add_row(owner=user, client=client, text=text, kind=kind, pillar=pillar, used=False, created=now, is_demo=True)
     daily, followers = [], []
@@ -126,7 +137,7 @@ def load():
 
 
 def remove(remember=True):
-    for name in ("posts", "ideas", "imports"):
+    for name in ("enquiries", "posts", "ideas", "imports"):
         for r in getattr(app_tables, name).search(is_demo=True):
             r.delete()
     for u in app_tables.users.search(is_demo=True):

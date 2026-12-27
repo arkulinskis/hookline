@@ -1,0 +1,38 @@
+---
+custom_component: true
+properties: []
+toolbox_item:
+  title: Voice memo
+  group: Hookline
+help_text: |
+  Talk, get it written down (on this device or by the browser's service, the person chooses), tidy it, open it as a draft. setup(ws), leave().
+---
+<div class="memo-host">
+  <div class="wr-memo" anvil:name="talk_part">
+    <div class="wr-rec">
+      <div class="wr-clock" anvil:dom-node="clock">0:00</div>
+      <anvil-component type="Label" name="say_label" prop:role='["small-text"]'></anvil-component>
+      <div class="ui-row"><anvil-component type="Button" name="rec_button" prop:text="Start talking" prop:role='["btn", "btn-gold"]'></anvil-component><anvil-component type="Button" name="cancel_button" prop:text="Throw it away" prop:role='["btn", "btn-ghost"]'></anvil-component></div>
+      <p class="wr-live" anvil:dom-node="live"></p>
+    </div>
+    <div class="wr-where" anvil:name="where_part">
+      <label class="ui-field wr-lang"><span>I'm talking in</span><anvil-component type="DropDown" name="lang_dd"></anvil-component></label>
+      <fieldset><legend>Who writes it down?</legend>
+        <label class="wr-way" anvil:dom-node="way_device"><input type="radio" name="hl-way" value="device" anvil:dom-node="r_device" anvil:on-dom:change="self.way_change"><span><b>This device</b><small>The sound never leaves it. The first time, your browser downloads a speech model of about 80 MB (from Hugging Face). Slower on a phone.</small></span></label>
+        <label class="wr-way" anvil:dom-node="way_local"><input type="radio" name="hl-way" value="local" anvil:dom-node="r_local" anvil:on-dom:change="self.way_change"><span><b>This browser, on this device</b><small>Your browser says it can do this language here, without sending the sound anywhere.</small></span></label>
+        <label class="wr-way" anvil:dom-node="way_service"><input type="radio" name="hl-way" value="service" anvil:dom-node="r_service" anvil:on-dom:change="self.way_change"><span><b>The browser's speech service</b><small>Quick, nothing to download. Your browser may send the sound to its maker (Google, Microsoft or Apple, for example) to write it down. Hookline never gets it.</small></span></label>
+        <label class="wr-way"><input type="radio" name="hl-way" value="type" anvil:dom-node="r_type" anvil:on-dom:change="self.way_change"><span><b>I'll type or paste it</b><small>For a memo your phone already wrote down.</small></span></label>
+      </fieldset>
+      <div anvil:name="ok_part" class="wr-ok"><anvil-component type="CheckBox" name="ok_check" prop:text="Yes, my browser may send this sound to its speech service."></anvil-component></div>
+      <p class="small muted">Three minutes at most. The recording isn't kept: it goes as soon as it is written down, unless you save the file yourself.</p>
+    </div>
+  </div>
+  <div class="wr-two" anvil:name="text_part">
+    <div><label class="ui-field"><span>What you said</span><anvil-component type="TextArea" name="raw_box"></anvil-component></label>
+      <div class="ui-row"><anvil-component type="Button" name="tidy_button" prop:text="Tidy it again" prop:role='["btn", "btn-sm"]'></anvil-component><anvil-component type="Button" name="file_button" prop:text="Save the recording" prop:role='["btn", "btn-ghost", "btn-sm", "ic-download"]'></anvil-component></div></div>
+    <div><label class="ui-field"><span>The draft</span><anvil-component type="TextArea" name="clean_box"></anvil-component></label>
+      <anvil-component type="Label" name="note_label" prop:role='["wr-flag"]'></anvil-component>
+      <div class="ui-row wr-acts"><anvil-component type="Button" name="open_button" prop:text="Open as a draft" prop:role='["btn", "btn-primary", "ic-pen"]'></anvil-component><anvil-component type="Button" name="ai_button" prop:text="Clean it up with Claude" prop:role='["btn", "ic-sparkle"]'></anvil-component><anvil-component type="Button" name="again_button" prop:text="Another memo" prop:role='["btn", "btn-ghost"]'></anvil-component></div>
+      <p class="small muted">Your spoken words stay with the draft, so you can always check what you really said.</p></div>
+  </div>
+</div>

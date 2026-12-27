@@ -1,0 +1,17 @@
+<div class="ui"><div class="dlg wr-dlg">
+  <anvil-component type="Label" name="title_label" prop:text="Line by line" prop:role='["dlg-title"]'></anvil-component>
+  <div class="ui-seg wr-seg" role="group" aria-label="What to look at"><anvil-component type="RepeatingPanel" name="tabs_panel" prop:item_template="Hookline.Items.SegBtn" prop:role='["contents"]'></anvil-component></div>
+  <div anvil:name="plain_part">
+    <p class="small muted">Words that hide the work, claims without a size, and lines anyone could have written. Your call every time: some of them are right the way they are.</p>
+    <div class="wr-rows"><anvil-component type="RepeatingPanel" name="plain_panel" prop:item_template="Hookline.Items.PlainRow" prop:role='["contents"]'></anvil-component></div>
+    <p anvil:name="plain_none" class="wr-none">Nothing to make plainer.</p>
+    <details anvil:name="kept_part" class="wr-kept"><summary anvil:dom-node="kept_head"></summary><anvil-component type="RepeatingPanel" name="kept_panel" prop:item_template="Hookline.Items.KeptRow" prop:role='["contents"]'></anvil-component></details>
+  </div>
+  <div anvil:name="claims_part">
+    <p class="small muted">Every number and promise in the post. Write down where it comes from, or say it more carefully. Hookline can't tell you whether a claim is true: only you can. Your notes stay in this workspace, nobody else sees them.</p>
+    <div class="wr-rows"><anvil-component type="RepeatingPanel" name="claims_panel" prop:item_template="Hookline.Items.ClaimRow" prop:role='["contents"]'></anvil-component></div>
+    <p anvil:name="claims_none" class="wr-none">No numbers or promises in this post.</p>
+  </div>
+  <anvil-component type="Label" name="live_label" prop:role='["sr-only"]'></anvil-component>
+  <div class="ui-row end dlg-acts"><anvil-component type="Button" name="close_button" prop:text="Done" prop:role='["btn", "btn-primary"]'></anvil-component></div>
+</div></div>

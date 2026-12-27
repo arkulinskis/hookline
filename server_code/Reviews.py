@@ -4,7 +4,6 @@ One row per post (so two answers at the same moment never overwrite each other);
 An answer counts for the exact text the reader saw (`seen` = its fingerprint): edit the post afterwards and the answer
 shows as out of date. Approving never posts anything. Making a link is part of lifetime access.
 """
-import hashlib
 import secrets
 
 import anvil.server
@@ -19,8 +18,21 @@ MAX_POSTS = 20
 CLOSED = "This link is closed. Ask the person who sent it for a new one."
 
 
-def mark(post):
-    return hashlib.sha256(((post["text"] or "") + "\0" + (post["first_comment"] or "")).encode("utf-8")).hexdigest()[:20]
+MAX_LINES = 40   # comments on single lines, per post
+mark = C.mark
+
+
+def _lines(value, text):
+    """Comments on single lines: [{line: number, text: the line as the reader saw it, note}]. Only lines that exist in the text."""
+    rows, out, seen = (text or "").split("\n"), [], set()
+    for x in value if isinstance(value, list) else []:
+        if not isinstance(x, dict) or not isinstance(x.get("line"), (int, float)):
+            continue
+        n, note = int(x["line"]), C.text(x.get("note"), 500, multiline=True)
+        if 0 <= n < len(rows) and rows[n].strip() and note and n not in seen:
+            seen.add(n)
+            out.append({"line": n, "text": rows[n].strip()[:300], "note": note})
+    return sorted(out, key=lambda x: x["line"])[:MAX_LINES]
 
 
 def states(user, client):
@@ -30,7 +42,7 @@ def states(user, client):
         p = v["post"]
         if p is None:
             continue
-        out[p.get_id()] = {"state": v["state"], "note": v["note"] or "", "answered": C.iso(v["answered"]), "token": v["token"],
+        out[p.get_id()] = {"state": v["state"], "note": v["note"] or "", "answered": C.iso(v["answered"]), "token": v["token"], "lines": v["lines"] or [],
                            "stale": bool(v["answered"]) and v["seen"] != mark(p)}
     return out
 
@@ -54,12 +66,17 @@ def create_review(post_ids, client_id=None):
     if not rows:
         return C.fail("Pick at least one draft or scheduled post.")
     token = secrets.token_urlsafe(18)
+    _make(me, client, rows, token)
+    return C.ok(token=token, count=len(rows))
+
+
+@tables.in_transaction
+def _make(me, client, rows, token):
     for i, r in enumerate(rows):
         for old in app_tables.reviews.search(owner=me, post=r, closed=False):
             old["closed"] = True
         app_tables.reviews.add_row(token=token, owner=me, client=client, post=r, order=i, state="waiting", note="", seen="",
-                                   closed=False, created=C.now(), answered=None)
-    return C.ok(token=token, count=len(rows))
+                                   lines=[], closed=False, created=C.now(), answered=None)
 
 
 @anvil.server.callable(require_user=True)
@@ -75,7 +92,7 @@ def close_review(token):
 def _item(v):
     p = v["post"]
     return {"id": v.get_id(), "text": p["text"] or "", "first_comment": p["first_comment"] or "", "format": p["format"] or "text",
-            "state": v["state"], "note": v["note"] or "", "v": mark(p), "stale": bool(v["answered"]) and v["seen"] != mark(p),
+            "state": v["state"], "note": v["note"] or "", "lines": v["lines"] or [], "v": mark(p), "stale": bool(v["answered"]) and v["seen"] != mark(p),
             "posted": p["status"] == "posted"}
 
 
@@ -95,28 +112,37 @@ def review_open(token):
 
 
 @anvil.server.callable
-def review_answer(token, item_id, state, note="", v=""):
-    """Approve one post or ask for changes. Refused (with the new text) if the post was edited after the page was opened."""
+def review_answer(token, item_id, state, note="", v="", lines=None):
+    """Approve one post or ask for changes, with comments on single lines if they like. Refused (with the new text) if the
+    post was edited after the page was opened."""
     if C.rate_limited("review_answer", 120, 3600):
         return C.fail("Too many answers in an hour. Try again later.")
+    reply, tell = _answer(token, item_id, state, note, v, lines)
+    if tell is not None:
+        _tell_writer(tell)
+    return reply
+
+
+@tables.in_transaction
+def _answer(token, item_id, state, note, v, lines):
+    """(the reply, the row to mail the writer about or None). In a transaction: the text can't change between check and save."""
     row = C.row_by_id(app_tables.reviews, item_id)
     if row is None or row["closed"] or not token or row["token"] != token or row["post"] is None:
-        return C.fail(CLOSED)
+        return C.fail(CLOSED), None
     if state not in ("approved", "changes"):
-        return C.fail("Choose Approve or Ask for changes.")
+        return C.fail("Choose Approve or Ask for changes."), None
     note = C.text(note, 1500, multiline=True)
-    if state == "changes" and len(note) < 2:
-        return C.fail("Say in a few words what should change.")
+    lines = _lines(lines, row["post"]["text"])
+    if state == "changes" and len(note) < 2 and not lines:
+        return C.fail("Say in a few words what should change."), None
     if row["post"]["status"] == "posted":
-        return C.fail("This post is already published.")
+        return C.fail("This post is already published."), None
     now = mark(row["post"])
     if v != now:
-        return C.ok(changed=True, item=_item(row))
+        return C.ok(changed=True, item=_item(row)), None
     fresh = not row["answered"] or row["seen"] != now   # changing your mind about the same text sends no second mail
-    row.update(state=state, note=note, seen=now, answered=C.now())
-    if fresh:
-        _tell_writer(row)
-    return C.ok(changed=False, item=_item(row))
+    row.update(state=state, note=note, lines=lines, seen=now, answered=C.now())
+    return C.ok(changed=False, item=_item(row)), (row if fresh else None)
 
 
 def _tell_writer(row):
@@ -135,7 +161,8 @@ def _tell_writer(row):
     lines = ["%s answered every post on your approval link: %d approved, %d to change." % (who, len(open_rows) - len(changes), len(changes)), ""]
     for v in changes:
         first = (v["post"]["text"] or "").strip().split("\n")[0][:100]
-        lines += ["\"%s\"" % first, "To change: " + v["note"][:400], ""]
+        lines += ["\"%s\"" % first] + (["To change: " + v["note"][:400]] if v["note"] else [])
+        lines += ["On \"%s\": %s" % (x["text"][:80], x["note"][:200]) for x in (v["lines"] or [])[:10]] + [""]
     lines.append("Open Hookline, Posts, to see the answers. Turn these mails off in Voice & settings, Pillars & rhythm.")
     try:
         anvil.email.send(to=owner["email"], subject="%s answered: %s" % (who, "%d to change" % len(changes) if changes else "all approved"),

@@ -1,0 +1,58 @@
+<anvil-form layout="Hookline.Layouts.Shell">
+  <anvil-block slot="content">
+    <div class="ui-wrap wr">
+      <div class="ui-page-head"><div>
+        <anvil-component type="Label" name="page_title" prop:role='["page-title"]'></anvil-component>
+        <anvil-component type="Label" name="page_sub" prop:role='["page-sub"]'></anvil-component>
+      </div></div>
+      <nav class="ui-tabs" aria-label="Start from">
+        <a href="#start/question" anvil:name="tab_question"><i class="ic ic-chat"></i>A client's question</a>
+        <a href="#start/memo" anvil:name="tab_memo"><i class="ic ic-volume"></i>A voice memo</a>
+      </nav>
+
+      <div anvil:name="question_part">
+        <div class="wr-ask" anvil:name="paste_part">
+          <label class="ui-field"><span>The question, the way it reached you</span>
+            <anvil-component type="TextArea" name="ask_box" prop:placeholder="Hi, we're thinking about redoing our website. How much should we expect to pay, and is it worth it before the summer?"></anvil-component></label>
+          <div class="ui-row wr-acts"><anvil-component type="Button" name="find_button" prop:text="Find three angles" prop:role='["btn", "btn-primary", "ic-arrow"]'></anvil-component>
+            <span class="small muted">What you paste isn't saved. Names, companies, addresses and phone numbers are taken out before anything else happens.</span></div>
+        </div>
+
+        <div anvil:name="angles_part">
+          <section class="wr-clean">
+            <div>
+              <label class="ui-field"><span>What goes on from here</span><anvil-component type="TextArea" name="clean_box"></anvil-component></label>
+              <button type="button" class="ui-btn sm wr-again" anvil:on-dom:click="self.again_click">Start with another question</button>
+            </div>
+            <div class="wr-out">
+              <anvil-component type="Label" name="taken_label" prop:role='["small-text"]'></anvil-component>
+              <ul anvil:dom-node="taken_list"></ul>
+              <div anvil:name="maybe_part"><p class="small muted">Look at these yourself. Press one to take it out:</p>
+                <div class="ui-row wr-maybe"><anvil-component type="RepeatingPanel" name="maybe_panel" prop:item_template="Hookline.Items.TakeOut" prop:role='["contents"]'></anvil-component></div></div>
+            </div>
+          </section>
+
+          <h2 class="wr-h">Three ways into it</h2>
+          <div class="wr-three"><anvil-component type="RepeatingPanel" name="angles_panel" prop:item_template="Hookline.Items.AngleCard" prop:role='["contents"]'></anvil-component></div>
+
+          <section class="wr-work" anvil:name="work_part">
+            <div>
+              <anvil-component type="Label" name="angle_label" prop:role='["wr-h"]'></anvil-component>
+              <anvil-component type="RepeatingPanel" name="asks_panel" prop:item_template="Hookline.Items.AskBox" prop:role='["wr-asks"]'></anvil-component>
+              <div anvil:name="names_part" class="wr-names"><anvil-component type="CheckBox" name="names_check" prop:checked="true"></anvil-component></div>
+            </div>
+            <div class="wr-paper">
+              <h3 class="wr-h3" anvil:dom-node="paper_head">Your draft so far</h3>
+              <div class="wr-draft" anvil:dom-node="draft" tabindex="0"></div>
+              <anvil-component type="Label" name="flag_label" prop:role='["wr-flag"]'></anvil-component>
+              <div class="ui-row wr-acts"><anvil-component type="Button" name="open_button" prop:text="Open as a draft" prop:role='["btn", "btn-primary", "ic-pen"]'></anvil-component><anvil-component type="Button" name="ai_button" prop:text="Ask Claude for all three" prop:role='["btn", "ic-sparkle"]'></anvil-component><anvil-component type="Button" name="mine_button" prop:text="Back to my own words" prop:role='["btn", "btn-ghost"]'></anvil-component></div>
+              <details class="wr-sent" anvil:name="sent_part"><summary>Exactly what Claude gets</summary><p class="small muted">Your voice settings, and this:</p><pre anvil:dom-node="sent"></pre></details>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <div anvil:name="memo_part"><anvil-component type="Hookline.Components.Memo" name="memo"></anvil-component></div>
+    </div>
+  </anvil-block>
+</anvil-form>

@@ -19,6 +19,10 @@ help_text: |
       <h2 class="orig-h">Come at it from</h2>
       <div class="ui-row orig-angles"><anvil-component type="Button" name="since_button" prop:text="What changed since" prop:role='["btn", "btn-sm"]'></anvil-component><anvil-component type="Button" name="moment_button" prop:text="The moment behind it" prop:role='["btn", "btn-sm"]'></anvil-component><anvil-component type="Button" name="against_button" prop:text="The case against it" prop:role='["btn", "btn-sm"]'></anvil-component><anvil-component type="Button" name="zoom_button" prop:text="One detail, bigger" prop:role='["btn", "btn-sm"]'></anvil-component><anvil-component type="Button" name="ai_button" prop:text="Draft it with AI" prop:role='["btn", "btn-ghost", "btn-sm", "ic-sparkle"]'></anvil-component></div>
     </div>
+    <div anvil:name="open_part">
+      <h2 class="orig-h">Or open with a line from further down</h2>
+      <anvil-component type="RepeatingPanel" name="open_panel" prop:item_template="Hookline.Items.OpenLine" prop:role='["wr-opens"]'></anvil-component>
+    </div>
     <div anvil:name="meter">
       <div class="orig-bar" anvil:dom-node="bar"><i anvil:dom-node="fill"></i></div>
       <anvil-component type="Label" name="fresh_label" prop:role='["small-text"]'></anvil-component>

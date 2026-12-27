@@ -1,0 +1,19 @@
+<div class="ui"><div class="dlg wr-dlg">
+  <anvil-component type="Label" name="title_label" prop:text="Share before and after" prop:role='["dlg-title"]'></anvil-component>
+  <div anvil:name="pick_part">
+    <p class="small muted">A public page with the text before and the text after, so others can see what one change does. Press a line to leave it out.</p>
+    <label class="ui-field"><span>Before</span><anvil-component type="DropDown" name="which_dd"></anvil-component></label>
+    <div class="wr-two wr-lines"><div><h3 class="wr-h3">Before</h3><anvil-component type="RepeatingPanel" name="before_panel" prop:item_template="Hookline.Items.HideLine" prop:role='["wr-hide"]'></anvil-component></div>
+      <div><h3 class="wr-h3">After</h3><anvil-component type="RepeatingPanel" name="after_panel" prop:item_template="Hookline.Items.HideLine" prop:role='["wr-hide"]'></anvil-component></div></div>
+    <label class="ui-field"><span>What changed, in one line <em>the title of the page</em></span><anvil-component type="TextBox" name="change_box" prop:placeholder="Start with the driver, not the announcement"></anvil-component></label>
+    <label class="ui-field"><span>Your name <em>leave it empty to stay anonymous</em></span><anvil-component type="TextBox" name="name_box"></anvil-component></label>
+  </div>
+  <div anvil:name="see_part">
+    <p class="small muted" anvil:dom-node="see_note"></p>
+    <article class="wr-page"><h3 anvil:dom-node="p_title"></h3><p class="small muted" anvil:dom-node="p_by"></p>
+      <div class="wr-two"><div><b>Before</b><p class="wr-pre" anvil:dom-node="p_before"></p></div><div><b>After</b><p class="wr-pre" anvil:dom-node="p_after"></p></div></div></article>
+    <div anvil:name="agree_part" class="wr-ok"><anvil-component type="CheckBox" name="agree_check"></anvil-component></div>
+    <div anvil:name="link_part"><label class="ui-field"><span anvil:dom-node="link_head"></span><div class="ask-link"><anvil-component type="TextBox" name="link_box"></anvil-component><anvil-component type="Button" name="copy_button" prop:text="Copy link" prop:role='["btn", "ic-copy"]'></anvil-component></div></label></div>
+  </div>
+  <div class="ui-row end dlg-acts"><anvil-component type="Button" name="take_button" prop:text="Take it back" prop:role='["btn", "btn-danger"]'></anvil-component><span class="ui-spacer"></span><anvil-component type="Button" name="close_button" prop:text="Close" prop:role='["btn", "btn-ghost"]'></anvil-component><anvil-component type="Button" name="back_button" prop:text="Back" prop:role='["btn"]'></anvil-component><anvil-component type="Button" name="next_button" prop:text="See the page" prop:role='["btn", "btn-primary"]'></anvil-component><anvil-component type="Button" name="send_button" prop:text="Send it in" prop:role='["btn", "btn-primary", "ic-send"]'></anvil-component></div>
+</div></div>

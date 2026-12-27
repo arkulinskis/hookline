@@ -1,0 +1,21 @@
+---
+custom_component: true
+properties: []
+toolbox_item:
+  title: The other language
+  group: Hookline
+help_text: |
+  The linked version of a post in another language, with what differs and a warning when one changed. Call draw(post, posts).
+---
+<div class="twin-host"><section class="orig wr-twin" anvil:name="box" aria-label="The other language">
+  <div class="orig-old">
+    <h2 class="orig-h"><span anvil:dom-node="head"></span> <a anvil:dom-node="link" href="#studio">open it</a></h2>
+    <anvil-component type="DropDown" name="which_dd"></anvil-component>
+    <div class="orig-text" anvil:dom-node="text" tabindex="0"></div>
+  </div>
+  <div class="orig-new">
+    <anvil-component type="Label" name="state_label" prop:role='["wr-twin-state"]'></anvil-component>
+    <ul class="wr-diffs" anvil:dom-node="diffs"></ul>
+    <div class="ui-row"><anvil-component type="Button" name="same_button" prop:text="I read both, they match" prop:role='["btn", "btn-sm", "ic-check"]'></anvil-component><anvil-component type="Button" name="unlink_button" prop:text="Unlink" prop:role='["btn", "btn-ghost", "btn-sm"]'></anvil-component></div>
+  </div>
+</section></div>

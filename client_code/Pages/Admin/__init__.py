@@ -3,7 +3,7 @@ from anvil import *
 from ._anvil_designer import AdminTemplate
 from ... import state
 
-TABS = ["overview", "linkedin", "feedback", "users", "demo"]
+TABS = ["overview", "linkedin", "gallery", "feedback", "users", "demo"]
 
 
 class Admin(AdminTemplate):
@@ -14,14 +14,16 @@ class Admin(AdminTemplate):
         super().__init__(**properties)
         self.tab = args[0] if args and args[0] in TABS else "overview"
         self._filter = "new"
-        parts = {"overview": self.overview_part, "linkedin": self.linkedin_part, "feedback": self.feedback_part,
+        parts = {"overview": self.overview_part, "linkedin": self.linkedin_part, "gallery": self.gallery_part, "feedback": self.feedback_part,
                  "users": self.users_part, "demo": self.demo_part}
-        tabs = {"overview": self.tab_overview, "linkedin": self.tab_linkedin, "feedback": self.tab_feedback,
+        tabs = {"overview": self.tab_overview, "linkedin": self.tab_linkedin, "gallery": self.tab_gallery, "feedback": self.tab_feedback,
                 "users": self.tab_users, "demo": self.tab_demo}
         for name in TABS:
             parts[name].visible = name == self.tab
             tabs[name].classes["on"] = name == self.tab
         self.feedback_panel.add_event_handler("x-changed", self._feedback_changed)
+        for panel in (self.gwait_panel, self.gpub_panel):
+            panel.add_event_handler("x-changed", self._gallery_changed)
         getattr(self, "_" + self.tab)()
 
     # ---- overview
@@ -53,6 +55,15 @@ class Admin(AdminTemplate):
     def li_version_button_click(self, **event_args):
         if state.call("li_set_version", self.li_version_box.text or "") is not None:
             state.toast("Saved", "ok")
+
+    # ---- before-and-after gallery: nothing appears before it was read here
+    def _gallery(self):
+        d = state.call("gallery_queue")
+        self.gwait_panel.items, self.gpub_panel.items = d["waiting"], d["public"]
+        self.gwait_none.visible, self.gpub_none.visible = not d["waiting"], not d["public"]
+
+    def _gallery_changed(self, **event_args):
+        self._gallery()
 
     # ---- feedback
     def _feedback(self):

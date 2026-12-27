@@ -20,8 +20,10 @@
       <div class="rv-bar" anvil:name="review_bar">
         <anvil-component type="Label" name="review_label" prop:role='["t"]'></anvil-component>
         <span class="ui-spacer"></span><anvil-component type="Button" name="rule_button" prop:text="Make it a rule" prop:role='["btn", "btn-sm"]'></anvil-component><anvil-component type="Button" name="stop_button" prop:text="Stop sharing" prop:role='["btn", "btn-ghost", "btn-sm"]'></anvil-component>
+        <ul class="wr-said" anvil:dom-node="said"></ul>
       </div>
       <anvil-component type="Hookline.Components.Original" name="original"></anvil-component>
+      <anvil-component type="Hookline.Components.Twin" name="twin"></anvil-component>
 
       <div class="st-grid">
         <section class="ui-card st-main">
@@ -39,6 +41,7 @@
             <anvil-component type="Button" name="carousel_button" prop:text="Carousel" prop:role='["btn", "ic-slides"]'></anvil-component>
           </div>
           <anvil-component type="TextArea" name="text_box" prop:auto_expand="true" prop:role='["st-text"]' prop:placeholder="Start with the line that would make you stop scrolling.&#10;&#10;Then tell them why it matters. Short paragraphs. One idea.&#10;&#10;End with a question they can answer in a line."></anvil-component>
+          <p class="wr-hint" anvil:name="start_hint">No idea yet? Start from <a href="#start/question">a question a client asked</a> or <a href="#start/memo">a minute of talking</a>.</p>
           <div class="st-meter">
             <anvil-component type="Label" name="count_label" prop:role='["num"]'></anvil-component>
             <div class="st-bar" anvil:name="bar"><i anvil:dom-node="bar_fill"></i></div>
@@ -46,12 +49,20 @@
           </div>
           <div class="st-more">
             <details anvil:dom-node="fc_details">
-              <summary><i class="ic ic-comment"></i>First comment <span class="faint">for links: post it right after</span></summary>
-              <div><anvil-component type="TextArea" name="fc_box" prop:placeholder="Link and a line of context, e.g. “The full guide is here: https://…”"></anvil-component></div>
+              <summary><i class="ic ic-comment"></i>First comment and answers <span class="faint">ready before you post</span></summary>
+              <div><anvil-component type="TextArea" name="fc_box" prop:placeholder="Link and a line of context, e.g. “The full guide is here: https://…”"></anvil-component><anvil-component type="Button" name="talk_button" prop:text="Prepare the conversation" prop:role='["btn", "btn-sm", "ic-chat"]'></anvil-component></div>
             </details>
             <details anvil:dom-node="notes_details">
               <summary><i class="ic ic-edit"></i>Notes <span class="faint">only you see these</span></summary>
               <div><anvil-component type="TextArea" name="notes_box" prop:placeholder="Sources, who to tag, what to check"></anvil-component></div>
+            </details>
+            <details>
+              <summary><i class="ic ic-globe"></i>Another language <span class="faint" anvil:dom-node="lang_note"></span></summary>
+              <div><p class="small muted">The same post for readers in English, Québec or France, as a linked draft.</p><anvil-component type="Button" name="version_button" prop:text="Make a version" prop:role='["btn", "btn-sm"]'></anvil-component></div>
+            </details>
+            <details anvil:name="was_part">
+              <summary><i class="ic ic-clock"></i>What it was before <span class="faint" anvil:dom-node="was_note"></span></summary>
+              <div><div class="wr-read" anvil:dom-node="was" tabindex="0"></div><anvil-component type="Button" name="share_button" prop:text="Share before and after" prop:role='["btn", "btn-sm"]'></anvil-component></div>
             </details>
           </div>
           <div class="st-acts">
@@ -86,6 +97,7 @@
               </div>
             </div>
             <anvil-component type="RepeatingPanel" name="checks_panel" prop:item_template="Hookline.Items.Check" prop:role='["hl-checks"]'></anvil-component>
+            <div class="wr-check" anvil:name="lines_part"><anvil-component type="Label" name="lines_label" prop:role='["small-text"]'></anvil-component><anvil-component type="Button" name="lines_button" prop:text="Go line by line" prop:role='["btn", "btn-sm"]'></anvil-component></div>
           </div>
           <div class="st-part st-voice">
             <div class="st-score">

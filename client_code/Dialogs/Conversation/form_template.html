@@ -1,0 +1,10 @@
+<div class="ui"><div class="dlg wr-dlg">
+  <anvil-component type="Label" name="title_label" prop:text="Prepare the conversation" prop:role='["dlg-title"]'></anvil-component>
+  <p class="small muted">For you to copy and post by hand, in your own words. Hookline never comments for you: LinkedIn <a href="https://news.linkedin.com/2026/authentic-content-and-conversations" target="_blank" rel="noopener">doesn't allow automated comments</a> and may limit accounts that use them. We found nothing from LinkedIn that says a first comment or a fast reply brings more views, so write them for the reader.</p>
+  <h3 class="wr-h3">A first comment</h3>
+  <anvil-component type="RepeatingPanel" name="firsts_panel" prop:item_template="Hookline.Items.TalkRow" prop:role='["wr-rows"]'></anvil-component>
+  <h3 class="wr-h3">Answers to what they may say</h3>
+  <anvil-component type="RepeatingPanel" name="replies_panel" prop:item_template="Hookline.Items.TalkRow" prop:role='["wr-rows"]'></anvil-component>
+  <anvil-component type="Label" name="note_label" prop:role='["wr-flag"]'></anvil-component>
+  <div class="ui-row end dlg-acts"><anvil-component type="Button" name="ai_button" prop:text="Draft them with Claude" prop:role='["btn", "ic-sparkle"]'></anvil-component><span class="ui-spacer"></span><anvil-component type="Button" name="close_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component><anvil-component type="Button" name="save_button" prop:text="Keep the answers" prop:role='["btn", "btn-primary"]'></anvil-component></div>
+</div></div>

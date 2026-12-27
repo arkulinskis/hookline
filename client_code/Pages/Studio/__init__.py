@@ -1,4 +1,5 @@
 import re
+import time
 
 from anvil import *
 import anvil.js
@@ -6,7 +7,7 @@ import anvil.server
 from anvil.js import window
 
 from ._anvil_designer import StudioTemplate
-from ... import hl, router, state
+from ... import hl, router, state, write
 
 
 def blank():
@@ -19,11 +20,14 @@ class Studio(StudioTemplate):
     (desktop/phone), the post check with fixes, hook lab, structures, AI with the person's own key, first comment,
     notes, pillar and format; autosave, schedule (a reminder: it never posts by itself), post (official API button
     when LinkedIn is connected, else copy and open LinkedIn), mark as posted, results, carousel, delete.
-    A new post can be seeded from Ideas or Lab: state.store_set("seed", {text, pillar, idea})."""
+    A new post can be seeded from Ideas, Lab or Start: state.store_set("seed", {text, pillar, idea, source, lang, raw}).
+    What isn't the post itself (sources, kept lines, spoken words, the text before a rewrite) goes through save_work.
+    Saves carry the `rev` they started from: another tab's words are never overwritten without asking."""
 
     def __init__(self, args=(), **properties):
         super().__init__(**properties)
         self.mode, self.expanded, self.dirty, self._timer = "desktop", False, False, None
+        self._saving, self._pending = False, {}   # work that waits for the post to have an id
         self.ws: dict = hl.load() or {"profile": {}, "posts": [], "ideas": [], "linkedin": {}}
         pid = args[0] if args else None
         post = None
@@ -41,12 +45,16 @@ class Studio(StudioTemplate):
             self.post["text"] = seed.get("text") or ""
             self.post["pillar"] = seed.get("pillar") or ""
             self.post["source_id"] = seed.get("source")
+            self.post["lang"] = seed.get("lang") or ""
+            if seed.get("raw"):
+                self._pending["raw"] = seed["raw"]
             if seed.get("idea"):
                 state.store_set("seedIdea", seed.get("idea"))
         self.checks_panel.add_event_handler("x-fix", self._fix)
         self.preview.on_expand = self._expanded
         self.original.on_line = self._starter
         self.original.on_ai = self._ai_fresh
+        self.twin.on_same, self.twin.on_unlink = self._same, self._unlink
         state.set_control_attr(self.text_box, "aria-label", "Your post")
         state.set_control_attr(self.fc_box, "aria-label", "First comment")
         state.set_control_attr(self.notes_box, "aria-label", "Notes")
@@ -72,10 +80,17 @@ class Studio(StudioTemplate):
         self.review_bar.visible = bool(said)
         if said:
             self.review_label.text = said[1] + ((": “%s”" % rv["note"]) if rv.get("note") else ".")
-        self.rule_button.visible = rv.get("state") == "changes" and bool(rv.get("note"))
+        said_ul = self.dom_nodes["said"]
+        said_ul.textContent = ""
+        for x in rv.get("lines") or []:
+            row = window.document.createElement("li")
+            row.textContent = "“%s” %s" % (x["text"][:120], x["note"])
+            said_ul.appendChild(row)
+        self.rule_button.visible = rv.get("state") == "changes" and bool(rv.get("note") or rv.get("lines"))
         self._draw_rules()
         src = next((x for x in ws["posts"] if x["id"] == p.get("source_id")), None) if p.get("source_id") else None
         self.original.draw(src, p)
+        self._draw_more()
         self.page_title.text = "Edit your post" if p.get("id") else "Write a post"
         self.status_line.text = hl.status_label(p.get("status")) if p.get("id") else "New post"
         pillars = (ws.get("profile") or {}).get("pillars") or []
@@ -120,6 +135,8 @@ class Studio(StudioTemplate):
         words = c.get("words") or 0
         self.readtime_label.text = ("%s · ~%d s read" % (state.plural(words, "word"), max(1, round(words / 230.0 * 60)))) if words else ""
         self.original.update(t)
+        self.start_hint.visible = not t.strip() and not self.post.get("source_id")
+        self.struct_button.visible = len(t.strip()) < 200   # an outline is for an empty page
         me = hl.author()
         self.mode_desktop.classes["on"] = self.mode == "desktop"
         self.mode_mobile.classes["on"] = self.mode == "mobile"
@@ -134,12 +151,86 @@ class Studio(StudioTemplate):
             todo = len([i for i in c["items"] if i["level"] != "good"])
             self.score_text.text = "%s This rates the writing. It can't predict reach." % (state.plural(todo, "suggestion") + "." if todo else "Nothing to fix.")
             self.checks_panel.items = c["items"]
+            plain, claims, open_ = write.review(t, self.post.get("work"))
+            say = ([state.plural(plain, "line") + " to make plainer"] if plain else []) + (
+                ["%s, %s" % (state.plural(claims, "claim"), "all with a source" if not open_ else "%d without a source" % open_)] if claims else [])
+            self.lines_part.visible = bool(say)
+            self.lines_label.text = (". ".join(say) + ".") if say else ""
         else:
+            self.lines_part.visible = False
             self.score_title.text = "Post check"
             self.score_text.text = ("Write a few lines and Hookline checks the hook, the fold, readability, links, "
                                     "hashtags and AI-sounding phrases.")
             self.checks_panel.items = []
         self._update_voice(t)
+
+    def _draw_more(self):
+        """The other-language band, the languages row and the row with the earlier text."""
+        p = self.post
+        self.twin.draw(p, self.ws["posts"])
+        n = len(self.twin.others)
+        self.dom_nodes["lang_note"].textContent = "%s linked" % state.plural(n, "version") if n else "English, Québec, France"
+        self.version_button.visible = n < 2
+        from ...Dialogs.ShareRewrite import befores
+        have = befores(p, self.ws["posts"]) if p.get("id") else []
+        self.was_part.visible = bool(have)
+        entry = (self.ws.get("gallery") or {}).get(p.get("id"))
+        if have:
+            self.dom_nodes["was"].textContent = have[0][2]
+            self.dom_nodes["was_note"].textContent = {"asking": "waiting for your client's yes", "waiting": "sent in, not public yet", "public": "public",
+                                                      "refused": "not published"}.get((entry or {}).get("state"), have[0][0].lower())
+        self.share_button.visible = bool(have) and not p.get("is_demo")
+        self.share_button.text = "See what you shared" if entry else "Share before and after"
+
+    # ---------------------------------------------------------------- work beside the post
+    def save_work(self, change):
+        """Sources, kept lines, spoken words, the text before a rewrite. Returns True when it is stored (or waits for the first save)."""
+        if not self.post.get("id"):
+            if not self.save():
+                self._pending.update(change)
+                return False
+        if not self.post.get("id"):
+            return False
+        r = state.call("save_work", self.post["id"], change)
+        if not r:
+            return False
+        self.post["work"] = r["work"]
+        for x in self.ws["posts"]:
+            if x["id"] == self.post["id"]:
+                x["work"] = r["work"]
+        self.update()
+        return True
+
+    def _keep_before(self, old):
+        """The first text before any rewrite is worth keeping: it is the "before" of a before-and-after."""
+        if len((old or "").strip()) >= 40 and not (self.post.get("work") or {}).get("before") and self.save_work({"before": old}):
+            self._draw_more()
+
+    def _same(self):
+        self.save()
+        marks = {p["id"]: p["mark"] for p in self.twin.others}
+        marks[self.post["id"]] = self.post["mark"]
+        r = state.call("versions_match", self.post["id"], marks)
+        if r:
+            self._took(r["posts"])
+            state.toast("One of them changed a moment ago. Read them again." if r["changed"] else "Noted. You hear about it when one of them changes.",
+                        "error" if r["changed"] else "ok")
+
+    def _unlink(self):
+        if confirm("Both posts stay. They just stop warning each other.", title="Unlink the versions?", buttons=[("Cancel", False), ("Unlink", True)], role="app-dialog"):
+            r = state.call("unlink_version", self.post["id"])
+            if r:
+                self._took(r["posts"])
+
+    def _took(self, posts):
+        """Fresh copies of linked posts from the server; the words being typed here stay."""
+        for p in posts:
+            hl.put_post(p)
+            self.ws["posts"] = [p if x["id"] == p["id"] else x for x in self.ws["posts"]]
+            if p["id"] == self.post.get("id"):
+                for k in ("pair", "pair_seen", "lang", "rev", "mark"):
+                    self.post[k] = p[k]
+        self._draw_more()
 
     def _update_voice(self, t):
         """The "Sounds like you" card: the draft against your past posts and banned words, plus AI-ish patterns."""
@@ -224,7 +315,24 @@ class Studio(StudioTemplate):
         self.save()
 
     def save(self, extra=None, loud=False):
-        """Save the post (quietly unless loud). Returns the server reply, or None."""
+        """Save the post (quietly unless loud). Returns the server reply, or None. One save at a time: a timer that fires while
+        another save is on its way waits for it, so a new post is never created twice."""
+        while self._saving:
+            time.sleep(0.05)
+        self._saving = True
+        try:
+            return self._save(extra, loud)
+        finally:
+            self._saving = False
+
+    def _two_versions(self, theirs):
+        """Another tab or device saved this post meanwhile. True = keep what is here."""
+        same = all((self.post.get(k) or "") == (theirs.get(k) or "") for k in ("text", "first_comment", "notes", "pillar", "format"))
+        return True if same else confirm("It was changed in another tab or on another device after you opened it here.\n\nThe other one starts: “%s”\n\nYours starts: “%s”" % (
+            hl.hook(theirs["text"])[:120], hl.hook(self.post["text"])[:120]), title="Two versions of this post",
+            buttons=[("Take the other one", False), ("Keep mine", True)], role="app-dialog")
+
+    def _save(self, extra, loud):
         if self._timer is not None:
             window.clearTimeout(self._timer)
             self._timer = None
@@ -233,6 +341,7 @@ class Studio(StudioTemplate):
             return {"post": self.post}
         body = dict(self.post)
         body.update(extra or {})
+        body["base"] = self.post.get("rev")
         if not body.get("status") or body.get("status") == "idea":
             body["status"] = "draft"
         self.save_label.text = "Saving…"
@@ -245,6 +354,21 @@ class Studio(StudioTemplate):
             return None
         if not r or r.get("ok") is False:
             self.save_label.text = "Not saved"
+            return None
+        if r.get("conflict"):
+            keep = self._two_versions(r["post"])
+            if keep is None:
+                self.save_label.text = "Not saved: two versions"
+                return None
+            theirs = r["post"]
+            if keep:
+                self.post["rev"] = theirs["rev"]
+                return self._save(extra, loud)
+            mine = self.post["text"]
+            self.post, self.dirty = dict(theirs), False
+            hl.put_post(theirs)
+            self.draw()
+            hl.copy(mine, "Yours is on the clipboard, in case you want a line from it.")
             return None
         is_new = not self.post.get("id")
         keys = ("text", "first_comment", "notes", "pillar", "format")
@@ -263,6 +387,16 @@ class Studio(StudioTemplate):
                 except Exception:
                     pass
         hl.put_post(r["post"])
+        self.ws["posts"] = [r["post"] if x["id"] == r["post"]["id"] else x for x in self.ws["posts"]] if not is_new else [r["post"]] + [
+            x for x in self.ws["posts"] if x["id"] != r["post"]["id"]]
+        if self._pending:
+            change, self._pending = self._pending, {}
+            w = anvil.server.call_s("save_work", self.post["id"], change)
+            if w and w.get("ok"):
+                self.post["work"] = r["post"]["work"] = w["work"]
+            self._draw_more()
+        elif self.twin.others:
+            self._draw_more()
         return r
 
     def set_text(self, text, focus=False):
@@ -285,7 +419,9 @@ class Studio(StudioTemplate):
         from ...Dialogs.AiWrite import AiWrite
         result = alert(AiWrite(text=self.post.get("text") or "", source=source), buttons=[], role=["app-dialog", "wide"], large=True)
         if result:
+            old = self.post.get("text")
             self.set_text(result, True)
+            self._keep_before(old)
 
     def _draw_rules(self):
         rules = ((self.ws.get("profile") or {}).get("voice") or {}).get("rules") or []
@@ -301,7 +437,7 @@ class Studio(StudioTemplate):
     def rule_button_click(self, **event_args):
         from ...Dialogs.KeepRule import KeepRule
         rv = (self.ws.get("reviews") or {}).get(self.post.get("id")) or {}
-        prof = alert(KeepRule(note=rv.get("note") or "", who=(self.ws.get("client") or {}).get("name") or ""), buttons=[], role="app-dialog")
+        prof = alert(KeepRule(note=rv.get("note") or (rv.get("lines") or [{}])[0].get("note") or "", who=(self.ws.get("client") or {}).get("name") or ""), buttons=[], role="app-dialog")
         if prof:
             self.ws["profile"] = prof
             self._draw_rules()
@@ -400,8 +536,59 @@ class Studio(StudioTemplate):
         from ...Dialogs.AiWrite import AiWrite
         result = alert(AiWrite(text=self.post.get("text") or ""), buttons=[], role=["app-dialog", "wide"], large=True)
         if result:
+            old = self.post.get("text")
             self.set_text(result, True)
+            self._keep_before(old)
             state.toast("Done. Ctrl+Z in the editor brings back your version.", "ok")
+
+    @handle("lines_button", "click")
+    def lines_button_click(self, **event_args):
+        from ...Dialogs.LineCheck import LineCheck
+        old = self.post.get("text")
+        if not self.post.get("id") and not self.save():
+            return
+        alert(LineCheck(host=self), buttons=[], role=["app-dialog", "wide"], large=True)
+        if self.post.get("text") != old:
+            self._keep_before(old)
+
+    @handle("talk_button", "click")
+    def talk_button_click(self, **event_args):
+        if not (self.text_box.text or "").strip():
+            state.toast("Write the post first: the conversation starts from it.", "error")
+            return
+        from ...Dialogs.Conversation import Conversation
+        r = alert(Conversation(post=self.post), buttons=[], role=["app-dialog", "wide"], large=True)
+        if r and r.get("first"):
+            fc = (self.fc_box.text or "").rstrip()
+            self.fc_box.text = fc + "\n" + r["first"] if fc else r["first"]
+            self.fc_box_change()
+        elif r and "replies" in r and self.save_work({"replies": r["replies"]}):
+            state.toast("Kept. You'll find them on the First hour page once the post is out.", "ok")
+
+    @handle("version_button", "click")
+    def version_button_click(self, **event_args):
+        if not (self.text_box.text or "").strip():
+            state.toast("Write the post first.", "error")
+            return
+        if not self.save(None, True):
+            return
+        from ...Dialogs.Versions import Versions
+        v = alert(Versions(post=self.post, ws=self.ws, taken=[p["lang"] for p in self.twin.others]), buttons=[], role=["app-dialog", "wide"], large=True)
+        if not v:
+            return
+        r = state.call("make_version", self.post["id"], v["own_lang"], v["lang"], v["text"], v["first_comment"])
+        if r:
+            self.ws["posts"] = [r["post"]] + [p for p in self.ws["posts"] if p["id"] != r["post"]["id"]]
+            self._took([r["source"], r["post"]])
+            state.toast("You already had one in that language. Here it is." if r["exists"] else "Made, as its own draft. Read them side by side once.", "ok")
+
+    @handle("share_button", "click")
+    def share_button_click(self, **event_args):
+        if not self.save(None, True):
+            return
+        from ...Dialogs.ShareRewrite import ShareRewrite
+        alert(ShareRewrite(post=self.post, ws=self.ws), buttons=[], role=["app-dialog", "wide"], large=True)
+        self._draw_more()
 
     @handle("carousel_button", "click")
     def carousel_button_click(self, **event_args):
@@ -493,6 +680,9 @@ class Studio(StudioTemplate):
         from ...Dialogs.Metrics import Metrics
         v = alert(Metrics(post=self.post), buttons=[], role="app-dialog")
         if not v:
+            return
+        if v.get("enquiry"):
+            hl.add_enquiry(self.post["id"])
             return
         r = state.call("save_metrics", self.post["id"], v, v.get("url"))
         if r:

@@ -7,11 +7,13 @@ Rules every callable follows:
   - expected problems return C.fail("Message the user can read"); the page shows it
 """
 import datetime as dt
+import hashlib
+import json
 import re
 
 import anvil.server
 import anvil.users
-from anvil.tables import app_tables
+from anvil.tables import TransactionConflict, app_tables
 
 
 def now():
@@ -83,8 +85,22 @@ def row_by_id(table, row_id):
         return None
     try:
         return table.get_by_id(row_id)
+    except TransactionConflict:   # inside a transaction Anvil must see this one, or a save gets lost
+        raise
     except Exception:
         return None
+
+
+def mark(post):
+    """Fingerprint of what readers of a post see: approvals and language versions count for one exact text."""
+    return hashlib.sha256(((post["text"] or "") + "\0" + (post["first_comment"] or "")).encode("utf-8")).hexdigest()[:20]
+
+
+def rev(post):
+    """Fingerprint of everything the editor can change. An editor sends the one it started from, so a stale tab can't overwrite."""
+    parts = [post[k] or "" for k in ("text", "first_comment", "notes", "pillar", "format", "status", "url")]
+    parts += [iso(post["scheduled_at"]) or "", json.dumps(post["carousel"], sort_keys=True, default=str) if post["carousel"] else ""]
+    return hashlib.sha256("\0".join(parts).encode("utf-8")).hexdigest()[:20]
 
 
 def rate_limited(key, limit, seconds):

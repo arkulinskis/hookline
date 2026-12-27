@@ -62,14 +62,16 @@ class Launch(LaunchTemplate):
         self.hook_label.text = "“%s”" % hl.hook(p.get("text"))[:110]
         if not posted:
             d["missing_title"].textContent = "This post isn’t posted yet"
-            d["missing_text"].textContent = ("Post it first, then come back here: a short checklist for the hour that "
-                                             "decides how far it travels.")
+            d["missing_text"].textContent = ("Post it first, then come back here: a short checklist for the hour "
+                                             "when the first comments come in.")
             d["missing_link"].textContent = "Open the post"
             d["missing_link"].setAttribute("href", router.href("studio", p["id"]))
             return
         self.done = self._load_ticks()
         self._draw_steps()
-        self.starters_panel.items = [{"text": s, "n": i + 1} for i, s in enumerate(STARTERS)]
+        ready = [x["reply"] for x in (p.get("work") or {}).get("replies") or []]   # Dialogs/Conversation, before posting
+        self.dom_nodes["ready_note"].textContent = "Your own prepared answers come first. " if ready else ""
+        self.starters_panel.items = [{"text": s, "n": i + 1} for i, s in enumerate(ready + STARTERS)]
         self._tick()
 
     def steps(self):
@@ -80,16 +82,16 @@ class Launch(LaunchTemplate):
         return [
             {"key": "fc", "title": "Post your first comment",
              "text": ("Your link or extra line goes under the post now, while it's fresh." if fc else
-                      "No first comment saved. A line of context or a question under your own post starts the thread."),
+                      "No first comment saved. Add a line of context or a question under your own post if it helps the reader."),
              "action": "Copy first comment" if fc else ""},
             {"key": "open", "title": "Keep the post open",
              "text": "Watch for comments for the next hour." + ("" if url else " (Add the post's link on the post page to open it in one click.)"),
              "action": "Open post" if url else "Open LinkedIn"},
             {"key": "reply", "title": "Reply to every comment",
-             "text": "A real sentence or a question back, not just “Thanks!”. Conversations travel further than likes.",
+             "text": "A real sentence or a question back, not just “Thanks!”. They took the time to write.",
              "action": ""},
             {"key": "others", "title": "Comment on 3 posts in your niche",
-             "text": "Thoughtful comments on other people's posts bring them back to yours.",
+             "text": "Be somebody's good comment too. Write it yourself: automated comments aren't allowed.",
              "action": "Comment helper"},
             {"key": "results", "title": "Log the results tomorrow",
              "text": ("Logged: %s impressions." % hl.fmt_num(m.get("impressions")) if m.get("impressions") else
@@ -126,9 +128,9 @@ class Launch(LaunchTemplate):
         else:
             self.clock_label.text = "Posted " + hl.ago(at)
         if mins < 60:
-            self.phase_label.text = "Stay close: replies in this hour count most."
+            self.phase_label.text = "Stay close: this is when people who commented are still there to talk."
         elif mins < 90:
-            self.phase_label.text = "Keep replying to new comments. The post is still finding its people."
+            self.phase_label.text = "Keep replying to new comments."
         elif ms < DAY_MS:
             self.phase_label.text = "The busy part is over. Answer late comments when you see them, and log the results tomorrow."
         else:
@@ -165,6 +167,9 @@ class Launch(LaunchTemplate):
             from ...Dialogs.Metrics import Metrics
             v = alert(Metrics(post=p), buttons=[], role="app-dialog")
             if not v:
+                return
+            if v.get("enquiry"):
+                hl.add_enquiry(p["id"])
                 return
             r = state.call("save_metrics", p["id"], v, v.get("url"))
             if r:

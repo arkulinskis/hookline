@@ -5,7 +5,7 @@ from ... import state
 
 
 class ReviewItem(ReviewItemTemplate):
-    """One post on the approval page. item = {it: {id, text, first_comment, state, note, v, stale, posted}, host}."""
+    """One post on the approval page. item = {it: {id, text, first_comment, state, note, lines, v, stale, posted}, host}."""
 
     def __init__(self, **properties):
         super().__init__(**properties)
@@ -33,14 +33,21 @@ class ReviewItem(ReviewItemTemplate):
         self.state_label.visible = bool(text)
         self.answer_part.visible = not it["posted"]
         self.note_box.text = "" if it["stale"] else it["note"]
+        notes = {} if it["stale"] else {x["line"]: x["note"] for x in it.get("lines") or []}
+        self.lines_panel.items = [{"line": i, "text": x, "note": notes.get(i) or ""} for i, x in enumerate(it["text"].split("\n")) if x.strip()]
+        if notes:
+            self.dom_nodes["lines_box"].setAttribute("open", "")
         self.ok_button.text = "Approved" if answered and it["state"] == "approved" else "Approve"
         self.change_button.text = "Send new changes" if answered and it["state"] == "changes" else "Ask for changes"
+
+    def _notes(self):
+        return [{"line": x["line"], "note": x["note"]} for x in self.lines_panel.items if x["note"]]
 
     def _send(self, value):
         for b in (self.ok_button, self.change_button):
             b.enabled = False
         try:
-            if self.item["host"].answer(self, value, self.note_box.text or ""):
+            if self.item["host"].answer(self, value, self.note_box.text or "", self._notes()):
                 self.draw()
                 self.item["host"].progress()
         finally:
@@ -53,7 +60,7 @@ class ReviewItem(ReviewItemTemplate):
 
     @handle("change_button", "click")
     def change_button_click(self, **event_args):
-        if len((self.note_box.text or "").strip()) < 2:
+        if len((self.note_box.text or "").strip()) < 2 and not self._notes():
             self.state_label.text = "What should change? One line is enough, then send it."
             self.state_label.visible = True
             self.change_button.text = "Send the changes"

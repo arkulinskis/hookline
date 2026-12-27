@@ -40,7 +40,13 @@ def _dt(v):
 
 def profile_for(user, create=True):
     p = app_tables.profiles.get(user=user)
-    if p is None and create:
+    return _new_profile(user) if p is None and create else p
+
+
+@tables.in_transaction
+def _new_profile(user):
+    p = app_tables.profiles.get(user=user)   # two first visits at once: the second one finds the first one's row
+    if p is None:
         p = app_tables.profiles.add_row(user=user, voice={}, pillars=[dict(x) for x in DEFAULT_PILLARS], cadence=3,
                                         reminders=True, timezone="", starter=False, updated=C.now())
     return p
@@ -60,7 +66,8 @@ def post_dict(r):
             "posted_at": C.iso(r["posted_at"]), "url": r["url"] or "", "posted_via_api": bool(r["li_urn"]),
             "metrics": r["metrics"] or {}, "carousel": r["carousel"] or None, "notes": r["notes"] or "",
             "created": C.iso(r["created"]), "updated": C.iso(r["updated"]), "example": bool(r["is_demo"]),
-            "source_id": r["source_id"] or ""}
+            "source_id": r["source_id"] or "", "rev": C.rev(r), "mark": C.mark(r), "lang": r["lang"] or "", "pair": r["pair"] or "",
+            "pair_seen": r["pair_seen"] or {}, "work": r["work"] or {}}
 
 
 def idea_dict(r):
@@ -68,9 +75,11 @@ def idea_dict(r):
             "created": C.iso(r["created"]), "example": bool(r["is_demo"])}
 
 
-def starter_kit(user, p):
+@tables.in_transaction
+def starter_kit(user):
     """First visit: a welcome draft and a few ideas, so the studio isn't empty."""
-    if p["starter"]:
+    p = app_tables.profiles.get(user=user)
+    if p is None or p["starter"]:
         return
     p["starter"] = True
     now = C.now()
@@ -98,19 +107,20 @@ def get_workspace(client_id=None):
         return C.fail(Clients.GONE)
     if client is None:
         p = profile_for(me)
-        starter_kit(me, p)
+        if not p["starter"]:
+            starter_kit(me)
     else:
         p = client
     posts = app_tables.posts.search(tables.order_by("updated", ascending=False), owner=me, client=client)
     ideas = app_tables.ideas.search(tables.order_by("created", ascending=False), owner=me, client=client)
-    from . import LinkedIn, Insights, Reviews
+    from . import Enquiries, Gallery, LinkedIn, Insights, Reviews
     posts = [post_dict(r) for r in posts]
     return {"profile": _profile(p), "posts": posts, "ideas": [idea_dict(r) for r in ideas],
             # a client's posts go out from the client's own account, never from yours
             "linkedin": LinkedIn.status_for(me) if client is None else {"configured": False, "connected": False},
             "analytics": Insights.latest_for(me, client), "has_examples": any(x["example"] for x in posts),
             "client": Clients.client_dict(client) if client is not None else None, "clients": Clients.listing(me),
-            "reviews": Reviews.states(me, client)}
+            "reviews": Reviews.states(me, client), "enquiries": Enquiries.listing(me, client), "gallery": Gallery.states(me, client)}
 
 
 def _clean_metrics(m):
@@ -139,7 +149,8 @@ def _clean_carousel(c):
 @anvil.server.callable(require_user=True)
 def save_post(post, client_id=None):
     """Create (no id) or update one of your posts. Returns the saved post. client_id only matters for a new post:
-    an existing one stays in the workspace it was written in."""
+    an existing one stays in the workspace it was written in. post["base"] = the `rev` the editor started from: if the post has
+    changed since (another tab, another device), nothing is written and the reply is {conflict: True, post: the saved one}."""
     me = C.require_user()
     if not isinstance(post, dict):
         return C.fail("Nothing to save.")
@@ -159,14 +170,7 @@ def save_post(post, client_id=None):
         fields["posted_at"] = _dt(post.get("posted_at")) or C.now()
     pid = post.get("id")
     if pid:
-        r = C.row_by_id(app_tables.posts, pid)
-        if r is None or r["owner"] != me:
-            return C.fail("That post no longer exists.")
-        if r["scheduled_at"] != when:
-            fields["reminded"] = False
-        if status != "posted":
-            fields["posted_at"] = None
-        r.update(**fields)
+        return _update_post(me, pid, fields, post.get("base"))
     else:
         if C.rate_limited("save_post", 200, 3600):
             return C.fail("That's a lot of new posts in an hour. Take a breath and try again soon.")
@@ -176,6 +180,23 @@ def save_post(post, client_id=None):
         src = C.row_by_id(app_tables.posts, post.get("source_id"))
         fields["source_id"] = src.get_id() if src is not None and src["owner"] == me and src["client"] == client else ""
         r = app_tables.posts.add_row(owner=me, client=client, created=C.now(), reminded=False, is_demo=False, li_urn="", **fields)
+    return C.ok(post=post_dict(r))
+
+
+@tables.in_transaction
+def _update_post(me, pid, fields, base):
+    r = C.row_by_id(app_tables.posts, pid)
+    if r is None or r["owner"] != me:
+        return C.fail("That post no longer exists.")
+    if base:
+        if base != C.rev(r):
+            return C.ok(conflict=True, post=post_dict(r))
+        fields.pop("metrics")   # results have their own dialog and imports; an open editor holds old ones
+    if r["scheduled_at"] != fields["scheduled_at"]:
+        fields["reminded"] = False
+    if fields["status"] != "posted":
+        fields["posted_at"] = None
+    r.update(**fields)
     return C.ok(post=post_dict(r))
 
 
@@ -192,10 +213,19 @@ def delete_post(post_id):
         return C.ok()
     if r["owner"] != me:
         return C.fail("You can only delete your own posts.")
-    for v in app_tables.reviews.search(post=r):
-        v.delete()
-    r.delete()
+    _drop_post(r)
     return C.ok()
+
+
+@tables.in_transaction
+def _drop_post(r):
+    """A post goes with its approval requests and its page in the gallery. Enquiries stay, as "post deleted"."""
+    for t in (app_tables.reviews, app_tables.gallery):
+        for v in t.search(post=r):
+            v.delete()
+    for v in app_tables.enquiries.search(post=r):
+        v["post"] = None
+    r.delete()
 
 
 @anvil.server.callable(require_user=True)
@@ -210,7 +240,11 @@ def mark_posted(post_id, url=None, posted_at=None):
 
 @anvil.server.callable(require_user=True)
 def save_metrics(post_id, metrics, url=None):
-    me = C.require_user()
+    return _save_metrics(C.require_user(), post_id, metrics, url)
+
+
+@tables.in_transaction
+def _save_metrics(me, post_id, metrics, url):
     r = C.row_by_id(app_tables.posts, post_id)
     if r is None or r["owner"] != me:
         return C.fail("That post no longer exists.")
@@ -347,9 +381,19 @@ def keep_rule(rule, client_id=None):
     client = Clients.scope(me, client_id)
     if client is False:
         return C.fail(Clients.GONE)
-    p = client if client is not None else profile_for(me)
     if not isinstance(rule, str) or len(C.text(rule, 240)) < 3:
         return C.fail("Write the rule first.")
+    if client is None:
+        profile_for(me)
+    return _keep_rule(me, client_id, rule)
+
+
+@tables.in_transaction
+def _keep_rule(me, client_id, rule):
+    client = Clients.scope(me, client_id)
+    p = client if client else app_tables.profiles.get(user=me)
+    if p is None:
+        return C.fail(Clients.GONE)
     voice = dict(p["voice"] or {})
     have = _rules(voice.get("rules"))
     if len(have) >= MAX_RULES:
@@ -379,12 +423,12 @@ def remove_examples(client_id=None):
     if client is False:
         return C.fail(Clients.GONE)
     n = 0
-    for t in (app_tables.posts, app_tables.ideas, app_tables.imports):
+    for t in (app_tables.enquiries, app_tables.posts, app_tables.ideas, app_tables.imports):
         for r in t.search(owner=me, client=client, is_demo=True):
             if t is app_tables.posts:
-                for v in app_tables.reviews.search(post=r):
-                    v.delete()
-            r.delete()
+                _drop_post(r)
+            else:
+                r.delete()
             n += 1
     return C.ok(removed=n)
 

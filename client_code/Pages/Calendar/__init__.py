@@ -170,9 +170,7 @@ class Calendar(CalendarTemplate):
         if not p:
             return
         at = str(window.Date(day_key + "T" + (time or "08:30") + ":00").toISOString())
-        body = dict(p)
-        body.update({"status": "scheduled", "scheduled_at": at})
-        r = state.call("save_post", body)
+        r = hl.save_over(p, {"status": "scheduled", "scheduled_at": at})
         if r:
             hl.put_post(r["post"])
             self.ws["posts"] = [r["post"] if x["id"] == pid else x for x in self.ws["posts"]]

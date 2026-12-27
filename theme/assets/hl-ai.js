@@ -68,10 +68,16 @@
       return o.stream ? readStream(res, o.onText) : res.json().then(finish(o));
     }, function () { throw Object.assign(new Error('Couldn\'t reach Anthropic. Check your connection (or an ad blocker).'), { uiApi: true }); });
   };
+  /* An answer that ended early is never used: half a post looks finished. */
+  function stopped(why) {
+    if (why === 'refusal') throw Object.assign(new Error('Claude declined to write this one. Try rephrasing.'), { uiApi: true });
+    if (why === 'max_tokens') throw Object.assign(new Error('The answer was cut off before the end, so it isn\'t used. Try again, or start from a shorter text.'), { uiApi: true });
+    if (why === 'model_context_window_exceeded') throw Object.assign(new Error('That text is too long for Claude to answer. Use a shorter one.'), { uiApi: true });
+  }
   function finish(o) {
     return function (msg) {
       if (msg.stop_reason === 'schema_enforcement_failed') throw Object.assign(new Error('The AI answer came back in the wrong shape. Try again.'), { uiApi: true });
-      if (msg.stop_reason === 'refusal') throw Object.assign(new Error('Claude declined to write this one. Try rephrasing.'), { uiApi: true });
+      stopped(msg.stop_reason);
       var text = (msg.content || []).filter(function (b) { return b.type === 'text'; }).map(function (b) { return b.text; }).join('');
       if (!o.schema) return text;
       try { return JSON.parse(text); } catch (e) { throw Object.assign(new Error('The AI answer was cut off. Try again.'), { uiApi: true }); }
@@ -93,7 +99,8 @@
         if (r.done) {
           if (buf.trim()) handle(buf);
           if (err) throw Object.assign(new Error('Anthropic: ' + err), { uiApi: true });
-          if (stop === 'refusal' && !text) throw Object.assign(new Error('Claude declined to write this one. Try rephrasing.'), { uiApi: true });
+          stopped(stop);
+          if (!stop) throw Object.assign(new Error('The connection dropped before the answer was finished. Try again.'), { uiApi: true });
           return text;
         }
         buf += dec.decode(r.value, { stream: true });
@@ -141,6 +148,37 @@
     voice: { type: 'object', additionalProperties: false, required: ['summary', 'traits', 'do', 'dont', 'moves'], properties: { summary: { type: 'string' }, traits: { type: 'array', items: { type: 'string' } }, 'do': { type: 'array', items: { type: 'string' } }, dont: { type: 'array', items: { type: 'string' } }, moves: { type: 'array', items: { type: 'string' } } } },
     ideas: { type: 'object', additionalProperties: false, required: ['ideas'], properties: { ideas: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['text', 'kind', 'pillar'], properties: { text: { type: 'string' }, kind: { type: 'string' }, pillar: { type: 'string' } } } } } },
     slides: { type: 'object', additionalProperties: false, required: ['slides'], properties: { slides: { type: 'array', items: { type: 'object', additionalProperties: false, required: ['title', 'body'], properties: { title: { type: 'string' }, body: { type: 'string' } } } } } }
+  };
+
+  function shape(props) { return { type: 'object', additionalProperties: false, required: Object.keys(props), properties: props }; }
+  function rows(props) { return { type: 'array', items: shape(props) }; }
+  var STR = { type: 'string' }, AUDIENCE = { en: 'English', 'fr-CA': 'French as people write it in Québec', 'fr-FR': 'French as people write it in France' };
+
+  /* A client's question (names already taken out), and what the person answered: three drafts built on those answers. */
+  ai.question = function (ws, me, question, answers) {
+    var a = JSON.parse(answers), given = Object.keys(a).map(function (k) { return k + ':\n' + (a[k].filter(Boolean).map(function (x) { return '- ' + x; }).join('\n') || '- (nothing yet)'); }).join('\n\n');
+    return ai.call({ system: ai.system(ws, {}), effort: 'medium', schema: shape({ angles: rows({ kind: { type: 'string', 'enum': ['answer', 'story', 'opinion'] }, post: STR }) }),
+      prompt: 'Somebody asked me this question:\n"""\n' + question + '\n"""\n\nMy own notes, per angle:\n\n' + given + '\n\nWrite exactly three LinkedIn posts, one per kind, clearly different from each other: "answer" says plainly what I would say on a call; "story" tells one time this came up; "opinion" questions what the question takes for granted. ' +
+        'Write in the language of the question. Use my wording where I gave it. Everything about my experience, clients, results, prices or numbers must come from my notes: where they say nothing, leave a [placeholder in brackets] that tells me what to add. Never name or describe the person who asked, and keep the bracketed words of the question out of the post.' }).then(function (r) { return r.angles; });
+  };
+  /* Spoken words into paragraphs: tidied, nothing added. */
+  ai.memo = function (ws, me, raw, onText) {
+    return ai.call({ system: ai.system(ws, me), stream: true, onText: onText, effort: 'low',
+      prompt: 'This is what I said out loud, written down by a machine. Turn it into a clean LinkedIn draft in the language I spoke. Remove fillers, false starts and repetitions, put the strongest thing I said first, and keep my own words and order as much as you can. Do not add facts, examples, numbers, names, conclusions or a moral I did not say. If a word was clearly misheard, put your guess in [brackets].\n\n"""\n' + raw.slice(0, 12000) + '\n"""\n\nReturn only the draft.' });
+  };
+  /* First comments and answers to likely replies, for the person to check, copy and post themselves. */
+  ai.conversation = function (ws, me, post, sources) {
+    return ai.call({ system: ai.system(ws, me), effort: 'low', schema: shape({ firsts: rows({ name: STR, text: STR }), replies: rows({ say: STR, reply: STR }) }),
+      prompt: 'Here is my LinkedIn post:\n"""\n' + post + '\n"""\n' + (sources ? '\nWhere its numbers come from (my notes):\n' + sources + '\n' : '') + '\nPrepare the conversation, in the language of the post. "firsts": 3 different first comments I could post under it, each adding something the post leaves out (name = what kind it is, a few words). "replies": 5 comments readers are likely to write, at least one of them critical ("say"), with a short, warm, specific answer from me ("reply"). ' +
+        'I have not lived anything you make up, so use [placeholders] for every detail that is not in the post or my notes. No thanks-only answers, no flattery, no sales pitch.' });
+  };
+  /* The same post for readers of another language: rewritten, with the same numbers and names. */
+  ai.version = function (ws, me, text, comment, target) {
+    var w = JSON.parse(JSON.stringify(ws || {})); if (w.profile && w.profile.voice) w.profile.voice.language = '';
+    return ai.call({ system: ai.system(w, me), effort: 'medium', schema: shape({ text: STR, first_comment: STR }),
+      prompt: 'Rewrite this post of mine in ' + AUDIENCE[target] + ', for readers there. Not word for word: use the opening, idioms, phrasing and punctuation that readers there find natural, with the same meaning, tone and length. ' +
+        (target === 'fr-CA' ? 'Use Québec vocabulary (courriel, fin de semaine, infolettre) and no space before ? ! ;. ' : target === 'fr-FR' ? 'Use vocabulary from France (e-mail, week-end, newsletter) and a space before ? ! ; :. ' : '') +
+        'Keep every number, amount, date, name and quoted title exactly: write numbers as digits where I did, convert no currency or unit, add no fact and drop none. Keep text in [brackets] as [brackets].\n\nThe post:\n"""\n' + text + '\n"""\n\nIts first comment (may be empty; then return an empty string):\n"""\n' + (comment || '') + '\n"""' });
   };
 
   ai.draft = function (ws, me, idea, structure, onText) {

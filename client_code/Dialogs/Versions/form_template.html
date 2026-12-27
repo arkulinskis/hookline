@@ -1,0 +1,13 @@
+<div class="ui"><div class="dlg wr-dlg">
+  <anvil-component type="Label" name="title_label" prop:text="This post for other readers" prop:role='["dlg-title"]'></anvil-component>
+  <p class="small muted">Written again for them, not word for word. It becomes its own draft, linked to this one: when one changes, the other tells you.</p>
+  <div class="ui-grid two"><label class="ui-field"><span>This post is in</span><anvil-component type="DropDown" name="own_dd"></anvil-component></label>
+    <label class="ui-field"><span>Write it for</span><anvil-component type="DropDown" name="to_dd"></anvil-component></label></div>
+  <div class="wr-two">
+    <div><h3 class="wr-h3">Yours</h3><div class="wr-read" anvil:dom-node="own" tabindex="0"></div></div>
+    <div><label class="ui-field"><span anvil:dom-node="new_head">The other version</span><anvil-component type="TextArea" name="new_box"></anvil-component></label>
+      <div anvil:name="fc_part"><label class="ui-field"><span>Its first comment</span><anvil-component type="TextArea" name="fc_box"></anvil-component></label></div></div>
+  </div>
+  <ul class="wr-diffs" anvil:dom-node="diffs" aria-live="polite"></ul>
+  <div class="ui-row end dlg-acts"><anvil-component type="Button" name="ai_button" prop:text="Write it with Claude" prop:role='["btn", "ic-sparkle"]'></anvil-component><span class="ui-spacer"></span><anvil-component type="Button" name="close_button" prop:text="Cancel" prop:role='["btn", "btn-ghost"]'></anvil-component><anvil-component type="Button" name="make_button" prop:text="Make the linked draft" prop:role='["btn", "btn-primary", "ic-link"]'></anvil-component></div>
+</div></div>

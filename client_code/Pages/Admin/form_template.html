@@ -5,6 +5,7 @@
       <nav class="ui-tabs">
         <a href="#admin/overview" anvil:name="tab_overview"><i class="ic ic-grid"></i>Overview</a>
         <a href="#admin/linkedin" anvil:name="tab_linkedin"><i class="ic ic-linkedin"></i>LinkedIn</a>
+        <a href="#admin/gallery" anvil:name="tab_gallery"><i class="ic ic-eye"></i>Gallery</a>
         <a href="#admin/feedback" anvil:name="tab_feedback"><i class="ic ic-inbox"></i>Feedback</a>
         <a href="#admin/users" anvil:name="tab_users"><i class="ic ic-users"></i>Users</a>
         <a href="#admin/demo" anvil:name="tab_demo"><i class="ic ic-database"></i>Demo data</a>
@@ -40,6 +41,16 @@
           </div>
           <p class="small muted">LinkedIn retires each monthly API version after about a year. If posting starts failing with HTTP 426, set a recent month here.</p>
         </div>
+      </div>
+
+      <div anvil:name="gallery_part">
+        <p class="muted">Rewrites people sent in for the public page <a href="/linkedin-rewrites" target="_blank" rel="noopener">/linkedin-rewrites</a>. Look for names, private details, ads and made-up texts before you publish.</p>
+        <h2 class="wr-h">To read</h2>
+        <anvil-component type="RepeatingPanel" name="gwait_panel" prop:item_template="Hookline.Items.GalleryRow" prop:role='["wr-rows"]'></anvil-component>
+        <p class="muted" anvil:name="gwait_none">Nothing waiting.</p>
+        <h2 class="wr-h">Public now</h2>
+        <anvil-component type="RepeatingPanel" name="gpub_panel" prop:item_template="Hookline.Items.GalleryRow" prop:role='["wr-rows"]'></anvil-component>
+        <p class="muted" anvil:name="gpub_none">Only the samples written by Hookline.</p>
       </div>
 
       <div anvil:name="feedback_part">

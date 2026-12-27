@@ -1,0 +1,16 @@
+---
+custom_component: true
+properties: []
+toolbox_item:
+  title: Which posts brought calls
+  group: Hookline
+help_text: |
+  Enquiries tagged to posts by hand (Insights). Call draw(ws); on_change() runs after a save.
+---
+<div class="calls-host"><section class="in-sec wr-calls" anvil:name="box">
+  <div class="ui-row between"><div><h2>Which posts brought calls</h2><p class="sub" anvil:dom-node="sub"></p></div>
+    <anvil-component type="Button" name="add_button" prop:text="Somebody got in touch" prop:role='["btn", "ic-plus"]'></anvil-component></div>
+  <div class="nd-rows"><anvil-component type="RepeatingPanel" name="rows_panel" prop:item_template="Hookline.Items.CallRow" prop:role='["contents"]'></anvil-component></div>
+  <p class="small muted" anvil:dom-node="note"></p>
+  <details anvil:name="all_part" class="wr-kept"><summary anvil:dom-node="all_head"></summary><anvil-component type="RepeatingPanel" name="all_panel" prop:item_template="Hookline.Items.EnquiryRow" prop:role='["contents"]'></anvil-component></details>
+</section></div>

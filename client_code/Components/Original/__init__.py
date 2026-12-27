@@ -1,7 +1,7 @@
 from anvil import *
 
 from ._anvil_designer import OriginalTemplate
-from ... import hl, router, state
+from ... import hl, router, state, write
 
 
 class Original(OriginalTemplate):
@@ -14,6 +14,7 @@ class Original(OriginalTemplate):
         self.src, self.post = {}, {}
         super().__init__(**properties)
         state.live(self.fresh_label)
+        self.open_panel.add_event_handler("x-line", self._opening)
 
     def draw(self, src, post):
         self.src, self.post = src or {}, post
@@ -27,6 +28,8 @@ class Original(OriginalTemplate):
         posted = post.get("status") == "posted"
         self.angles.visible = self.meter.visible = not posted
         self.result_label.visible = posted
+        self.open_panel.items = [] if posted else [{"text": x} for x in write.openings(src.get("text"))]
+        self.open_part.visible = bool(self.open_panel.items)
         if posted:
             now, old = (post.get("metrics") or {}).get("impressions"), m.get("impressions")
             if now and old:
@@ -56,6 +59,10 @@ class Original(OriginalTemplate):
     def _line(self, text):
         if self.on_line:
             self.on_line(text)
+
+    def _opening(self, text="", **event_args):
+        """A stronger line of the old post on top; what follows is theirs to tell again."""
+        self._line(text + "\n\n[Tell the rest again, starting from here.]")
 
     def _old_hook(self):
         return hl.hook(self.src.get("text")).rstrip()

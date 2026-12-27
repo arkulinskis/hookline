@@ -96,7 +96,7 @@ def delete_client(client_id):
     if not r:
         return C.fail(GONE)
     n = 0
-    for t in (app_tables.reviews, app_tables.posts, app_tables.ideas, app_tables.imports):
+    for t in (app_tables.reviews, app_tables.enquiries, app_tables.gallery, app_tables.posts, app_tables.ideas, app_tables.imports):
         for x in t.search(owner=me, client=r):
             n += t is app_tables.posts
             x.delete()

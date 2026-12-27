@@ -7,7 +7,8 @@ KEYS = ["impressions", "reactions", "comments", "reposts", "saves", "clicks"]
 
 
 class Metrics(MetricsTemplate):
-    """Log a posted post's numbers by hand. Closes with {impressions ... clicks, url} or None."""
+    """Log a posted post's numbers by hand. Closes with {impressions ... clicks, url}, {"enquiry": True}
+    (tag an enquiry to this post instead) or None."""
 
     def __init__(self, post=None, **properties):
         super().__init__(**properties)
@@ -22,6 +23,10 @@ class Metrics(MetricsTemplate):
     @handle("cancel_button", "click")
     def cancel_button_click(self, **event_args):
         self.raise_event("x-close-alert", value=None)
+
+    @handle("call_button", "click")
+    def call_button_click(self, **event_args):
+        self.raise_event("x-close-alert", value={"enquiry": True})
 
     @handle("save_button", "click")
     def save_button_click(self, **event_args):
