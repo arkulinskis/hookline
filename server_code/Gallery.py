@@ -4,7 +4,8 @@
     waiting  the owner agreed; an admin reads it before it appears
     public   on /linkedin-rewrites
     refused  an admin said no (reason shown to the owner)
-Both texts are copies taken from the saved post on the server, so a "before" can't be made up; the owner may leave lines out.
+Both texts are copies taken from the saved post on the server; the owner may leave lines out. The draft kept as "before" is still
+something the member typed, so whoever reads the entry has to judge whether it looks made up.
 Taking it back deletes the row, in any state.
 """
 import re
