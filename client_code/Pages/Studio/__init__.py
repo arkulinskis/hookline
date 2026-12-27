@@ -252,7 +252,7 @@ class Studio(StudioTemplate):
             self.voice_text.text = base + ((" %s to look at." % state.plural(todo, "thing")) if todo else " Nothing to change.")
             self.voice_panel.items = vm["items"]
         else:
-            self.voice_text.text = ("LinkedIn shows generic, AI-sounding posts to fewer people. This card checks that your "
+            self.voice_text.text = ("Readers skip what sounds like everybody else. This card checks that your "
                                     "draft still sounds like a person: you.")
             self.voice_panel.items = []
 

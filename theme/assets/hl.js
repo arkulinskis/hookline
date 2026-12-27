@@ -207,7 +207,7 @@
     else if (grade != null && grade > 9) add('tip', 'Reading level: grade ' + grade, 'Clear enough. Grade 8 or below reads faster on a phone.');
     else if (grade != null) add('good', 'Easy to read (grade ' + grade + ')', 'Short sentences, plain words.');
     var mentions = (t.match(/(^|\s)@\w/g) || []).length;
-    if (mentions > 5) add('warn', mentions + ' people tagged', 'Tag only people who are part of the story; mass tags annoy and can hurt reach.');
+    if (mentions > 5) add('warn', mentions + ' people tagged', 'Tag only people who are part of the story; mass tags annoy.');
     var lastLine = t.trim().split('\n').pop();
     if (/\?\s*$/.test(lastLine)) add('good', 'Ends with a question', 'It gives readers an easy way in.');
     else if (chars > 200) add('tip', 'No question at the end', 'One specific question people can answer in a line starts the comments.');
