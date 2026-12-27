@@ -43,7 +43,7 @@ optional and runs on each user's own Anthropic API key, straight from their brow
 - **Rules to keep**: `voice["rules"]` per workspace (`Studio.keep_rule`, dialog `KeepRule`), often from a reviewer's note; shown in the
   Studio, edited in Voice, part of the AI prompt (`hl-ai.js`). `Reviews._tell_writer` mails once a link is fully answered.
 - **Second time around** (Insights): `hl.rewrites`, a rewrite (`source_id`) against its original.
-- **Start** (`#start/question`, `#start/memo`; from an empty draft or Ideas): **a client's question** loses its names, companies, addresses
+- **Start** (`#start/question`, `#start/memo`; from an empty draft or Ideas): **a client's question** loses its names, companies, email addresses
   and phone numbers in the browser, then three angles (answer, story, opinion) ask three questions each and the draft is your own
   answers; with your Claude key three full drafts, and every number or name you never gave is flagged. **A voice memo** (3 minutes)
   is written down on this device (Whisper, about 80 MB once) or, after a clear yes, by the browser's speech service; tidied without
