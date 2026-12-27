@@ -57,6 +57,12 @@ def hook(text):
     return t.split("\n")[0].strip() if t else ""
 
 
+def short(text, n):
+    """The first line, cut with an ellipsis when it is longer than n characters."""
+    t = hook(text)
+    return t if len(t) <= n else t[:n - 1].rstrip() + "…"
+
+
 def check(text, first_comment=""):
     return json.loads(window.HL.py.check(text or "", first_comment or ""))
 
