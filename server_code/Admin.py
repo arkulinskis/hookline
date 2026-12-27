@@ -18,6 +18,7 @@ def admin_overview():
             "posted": len([p for p in app_tables.posts.search(status="posted") if not p["is_demo"]]),
             "ideas": len([i for i in app_tables.ideas.search() if not i["is_demo"]]),
             "linkedin": len([x for x in app_tables.li_links.search() if x["token"]]),
+            "to_read": len(app_tables.gallery.search(state="waiting")),
             "demo": {"state": DemoData.state(), "counts": DemoData.counts()}}
 
 

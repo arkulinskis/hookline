@@ -145,6 +145,8 @@
     }
     var shown = out.join('\n');
     if (shown.length > limit) shown = shown.slice(0, limit);
+    // the limits are approximate anyway: never show half a word
+    if (/\S$/.test(shown) && /\S/.test(String(text || '').charAt(shown.length))) shown = shown.replace(/(\s)\S{1,24}$/, '$1');
     return { shown: shown.replace(/\s+$/, ''), cut: shown.replace(/\s+$/, '').length < String(text || '').trim().length };
   };
 
@@ -233,7 +235,7 @@
   /* ------------------------------------------------------------------ the feed preview */
   HL.feedCard = function (text, o) {
     o = o || {};
-    var mode = o.mode || 'desktop', t = String(text || ''), body;
+    var mode = o.mode || 'desktop', t = String(text || '').trim(), body;
     if (!t.trim()) body = '<span class="faint">Your post shows up here, cut where LinkedIn cuts it.</span>';
     else if (o.expanded) {
       var f = HL.foldCut(t, mode);

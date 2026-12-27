@@ -500,6 +500,7 @@ bad(call("gallery_withdraw", en["id"]))
 assert denied("gallery_queue") and denied("gallery_decide", en["id"], True)
 as_user(admin)
 assert [x["id"] for x in ok(call("gallery_queue"))["waiting"]] == [en["id"]]
+assert call("admin_overview")["to_read"] == 1
 ok(call("gallery_decide", en["id"], True))
 page = G.entry_html(en["slug"])
 assert "Peter" not in page and "&lt;b&gt;Done" in page and "<b>Done" not in page and "&lt;i&gt;driver" in page and "bob@example.com" not in page

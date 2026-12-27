@@ -34,6 +34,8 @@ class Admin(AdminTemplate):
         self.s_feedback.text, self.s_items.text = str(d["feedback_new"]), str(d["posts"])
         self.s_items_label.text = "posts (%d posted)" % d["posted"]
         self.s_ideas.text, self.s_linkedin.text = str(d["ideas"]), str(d["linkedin"])
+        self.to_read_part.visible = d["to_read"] > 0
+        self.dom_nodes["to_read"].textContent = "%s to read before %s public" % (state.plural(d["to_read"], "rewrite", "rewrites"), "it becomes" if d["to_read"] == 1 else "they become")
         self.demo_line.text = "Demo data is %s (%d demo people). Manage it in the Demo data tab." % (
             d["demo"]["state"], d["demo"]["counts"].get("users", 0))
 

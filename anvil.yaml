@@ -904,7 +904,7 @@ native_deps:
     <link rel="stylesheet" href="_/theme/app.css?v=86f6d489b6">
     <script src="_/theme/app-kit.js?v=57d002ce8a"></script>
     <script src="_/theme/hl-ai.js?v=004ece899b"></script>
-    <script src="_/theme/hl.js?v=89df9a8e16"></script>
+    <script src="_/theme/hl.js?v=97f0df3902"></script>
     <script defer src="_/theme/hl-write.js?v=fc3444812d"></script>
     <script defer src="_/theme/hl-nd.js?v=89d64f6896"></script>
     <script src="_/theme/hl-media.js?v=e4fd9b0a46"></script>
